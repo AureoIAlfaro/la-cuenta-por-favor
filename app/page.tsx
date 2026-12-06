@@ -33,9 +33,9 @@ export default function Home() {
       <div className="steps">
         <div className="step">
           <div className="num">1</div>
-          <b>El mesero crea la cuenta</b>
+          <b>El mesero abre la mesa</b>
           <span>
-            Un toque y la mesa tiene un <code>QR CoDi abierto</code> (sin monto fijo) vía{" "}
+            Anota quién consumió cuánto y la mesa tiene un <code>QR CoDi abierto</code> (sin monto fijo) vía{" "}
             <code>POST /codi/qr</code>.
           </span>
         </div>

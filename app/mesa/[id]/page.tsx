@@ -147,6 +147,16 @@ export default function MesaPage() {
             <div className="bar" style={{ width: rPct + "%" }} />
           </div>
 
+          {(bill.people ?? []).length > 0 && (
+            <div className="people-chips" aria-label="Consumo por comensal">
+              {bill.people.map((p, i) => (
+                <span className="chip" key={p.name + i}>
+                  {p.name} <b>{money(p.amount)}</b>
+                </span>
+              ))}
+            </div>
+          )}
+
           {bill.status === "open" && (
             <div className="center" style={{ marginTop: 18 }}>
               {bill.qr && !expired ? (

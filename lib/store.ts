@@ -30,6 +30,8 @@ async function pgPool() {
         qr jsonb,
         link jsonb
       );
+      ALTER TABLE bills ADD COLUMN IF NOT EXISTS people jsonb NOT NULL DEFAULT '[]';
+      ALTER TABLE bills ADD COLUMN IF NOT EXISTS items jsonb NOT NULL DEFAULT '[]';
       CREATE TABLE IF NOT EXISTS contributions (
         id BIGSERIAL PRIMARY KEY,
         bill_id text NOT NULL REFERENCES bills(id),
@@ -49,8 +51,8 @@ export async function createBill(bill: Bill): Promise<void> {
   if (usePg) {
     const db = await pgPool();
     await db.query(
-      "INSERT INTO bills (id, table_name, total, status, created_at, qr, link) VALUES ($1,$2,$3,$4,$5,$6,$7)",
-      [bill.id, bill.table, bill.total, bill.status, bill.createdAt, JSON.stringify(bill.qr), JSON.stringify(bill.link)]
+      "INSERT INTO bills (id, table_name, total, status, created_at, qr, link, people, items) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      [bill.id, bill.table, bill.total, bill.status, bill.createdAt, JSON.stringify(bill.qr), JSON.stringify(bill.link), JSON.stringify(bill.people ?? []), JSON.stringify(bill.items ?? [])]
     );
     return;
   }
@@ -61,8 +63,8 @@ export async function saveBill(bill: Bill): Promise<void> {
   if (usePg) {
     const db = await pgPool();
     await db.query(
-      "UPDATE bills SET status=$2, qr=$3, link=$4 WHERE id=$1",
-      [bill.id, bill.status, JSON.stringify(bill.qr), JSON.stringify(bill.link)]
+      "UPDATE bills SET status=$2, qr=$3, link=$4, total=$5, people=$6, items=$7 WHERE id=$1",
+      [bill.id, bill.status, JSON.stringify(bill.qr), JSON.stringify(bill.link), bill.total, JSON.stringify(bill.people ?? []), JSON.stringify(bill.items ?? [])]
     );
     return;
   }
@@ -85,6 +87,8 @@ export async function getBill(id: string): Promise<Bill | null> {
       total: Number(row.total),
       status: row.status,
       createdAt: Number(row.created_at),
+      people: Array.isArray(row.people) ? row.people : [],
+      items: Array.isArray(row.items) ? row.items : [],
       qr: row.qr ?? null,
       link: row.link ?? null,
       contributions: contribs.rows.map((c: any) => ({

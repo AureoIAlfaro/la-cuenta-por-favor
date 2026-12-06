@@ -262,6 +262,58 @@ a { color: var(--primary-ink); }
 footer { margin-top: 34px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.7; }
 footer code { background: var(--primary-soft); padding: 2px 6px; border-radius: 6px; font-size: 11px; }
 
+/* tablero de mesas */
+.new-mesa .body.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.new-mesa input {
+  flex: 1; min-width: 180px; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  font-size: 15px; font-family: inherit; color: var(--ink); background: var(--card); outline: none;
+}
+.new-mesa input:focus { border-color: var(--gift); box-shadow: 0 0 0 3px var(--gift-soft); }
+.new-mesa .btn { width: auto; flex: none; }
+
+.mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+.mesas-grid.dim { opacity: 0.65; }
+.mesa-card { text-decoration: none; color: inherit; display: block; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+.mesa-card:hover { transform: translateY(-2px); border-color: var(--gift); }
+.mesa-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.section-title { font-size: 14px; color: var(--muted); margin: 26px 0 0; font-weight: 700; }
+
+/* editores de comensales/pedidos */
+.hint { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+.editor-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.editor-row input {
+  flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  font-size: 14px; font-family: inherit; color: var(--ink); background: var(--card); outline: none;
+}
+.editor-row input:focus { border-color: var(--gift); box-shadow: 0 0 0 3px var(--gift-soft); }
+.editor-row input.amount { flex: 0 0 110px; text-align: right; font-variant-numeric: tabular-nums; }
+.editor-row input:disabled { opacity: 0.6; }
+.editor-row .row-end { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
+.editor-row select {
+  border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 8px; font-size: 13px;
+  font-family: inherit; color: var(--ink); background: var(--card); max-width: 130px;
+}
+.icon-btn {
+  flex: none; width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.icon-btn:hover:not(:disabled) { border-color: var(--danger-line); color: var(--danger-ink); }
+.icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.editor-total {
+  display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 10px 12px;
+  background: var(--primary-soft); border-radius: 10px; font-size: 14px;
+}
+.editor-total b { font-size: 17px; color: var(--primary-ink); font-variant-numeric: tabular-nums; }
+
+/* chips de comensales (vista cliente) */
+.people-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip {
+  font-size: 13px; padding: 5px 12px; border-radius: 999px; background: var(--primary-soft);
+  color: var(--primary-ink); border: 1px solid var(--line);
+}
+.chip b { font-variant-numeric: tabular-nums; }
+
 /* accesibilidad: movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

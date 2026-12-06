@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
-import { createBill, saveBill } from "@/lib/store";
+import { createBill, listBills, saveBill } from "@/lib/store";
 import { createCodiOpenQr, randomNumRef, shortId } from "@/lib/pey";
 import type { Bill } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 const QR_TTL = 900; // 15 minutos; el QR abierto admite N pagos hasta expirar
+
+/** Listado para el tablero "Mis mesas". */
+export async function GET() {
+  const bills = await listBills();
+  return NextResponse.json({ bills });
+}
 
 export async function POST(req: Request) {
   let body: any;
@@ -16,13 +22,14 @@ export async function POST(req: Request) {
   }
 
   const table = String(body.table ?? "").trim().slice(0, 12);
-  const total = Number(body.total);
   if (!table) {
-    return NextResponse.json({ error: "Falta el número de mesa" }, { status: 400 });
+    return NextResponse.json({ error: "Falta el nombre de la mesa" }, { status: 400 });
   }
-  if (!Number.isFinite(total) || total <= 0 || total > 100000) {
+  // El total puede llegar tarde: se calcula de lo que consumió cada comensal.
+  const total = body.total === undefined || body.total === null ? 0 : Number(body.total);
+  if (!Number.isFinite(total) || total < 0 || total > 100000) {
     return NextResponse.json(
-      { error: "Total inválido: debe ser mayor a 0" },
+      { error: "Total inválido: debe estar entre 0 y 100,000" },
       { status: 400 }
     );
   }
@@ -33,6 +40,8 @@ export async function POST(req: Request) {
     total,
     status: "open",
     createdAt: Math.floor(Date.now() / 1000),
+    people: [],
+    items: [],
     qr: null,
     link: null,
     contributions: [],
@@ -54,7 +63,7 @@ export async function POST(req: Request) {
     };
     await saveBill(bill);
   } catch (e: any) {
-    // La cuenta quedó creada; el QR se puede reintentar desde la caja.
+    // La mesa quedó creada; el QR se puede reintentar desde el detalle.
     return NextResponse.json(
       { bill, qrError: e.message ?? "Error al crear el QR" },
       { status: 201 }

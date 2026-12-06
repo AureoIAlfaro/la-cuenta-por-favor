@@ -57,7 +57,7 @@ export async function POST(req: Request) {
 
     if (added) {
       const fresh = await getBill(bill.id);
-      if (fresh && fresh.status === "open" && raised(fresh) >= fresh.total) {
+      if (fresh && fresh.status === "open" && fresh.total > 0 && raised(fresh) >= fresh.total) {
         fresh.status = "paid";
         await saveBill(fresh);
       }
@@ -82,7 +82,7 @@ export async function POST(req: Request) {
 
     const fresh = await getBill(bill.id);
     if (fresh) {
-      if (p.status === "PAID" && fresh.status === "open" && raised(fresh) >= fresh.total) {
+      if (p.status === "PAID" && fresh.status === "open" && fresh.total > 0 && raised(fresh) >= fresh.total) {
         fresh.status = "paid";
       }
       if (fresh.link) fresh.link.status = p.status;

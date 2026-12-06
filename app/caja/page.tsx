@@ -1,52 +1,56 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
-import { pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
+import { pct, raised } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
 function money(n: number) {
   return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
-}
-function mmss(s: number) {
-  const m = Math.floor(s / 60);
-  const ss = s % 60;
-  return `${m}:${String(ss).padStart(2, "0")}`;
 }
 function statusBadge(bill: Bill) {
   if (bill.status === "paid") return <span className="badge paid">Saldada ✓</span>;
   if (bill.status === "closed") return <span className="badge closed">Cerrada</span>;
   return <span className="badge open">Abierta</span>;
 }
+function timeAgo(ts: number) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (s < 60) return "hace instantes";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `hace ${m} min`;
+  return `hace ${Math.floor(m / 60)} h`;
+}
 
-export default function CajaPage() {
-  const [bill, setBill] = useState<Bill | null>(null);
-  const [table, setTable] = useState("5");
-  const [total, setTotal] = useState("240");
+export default function MesasPage() {
+  const router = useRouter();
+  const [bills, setBills] = useState<Bill[] | null>(null);
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback(async (id: string) => {
+  const load = useCallback(async () => {
     try {
-      const r = await fetch(`/api/bills/${id}`, { cache: "no-store" });
+      const r = await fetch("/api/bills", { cache: "no-store" });
       if (r.ok) {
         const j = await r.json();
-        setBill(j.bill);
+        setBills(j.bills ?? []);
       }
     } catch {
-      /* error de red: reintenta en el siguiente tick */
+      /* reintenta en el siguiente tick */
     }
   }, []);
 
   useEffect(() => {
-    if (!bill) return;
-    const t = setInterval(() => load(bill.id), 2000);
+    load();
+    const t = setInterval(load, 4000);
     return () => clearInterval(t);
-  }, [bill?.id, load]);
+  }, [load]);
 
-  async function createBillAction() {
+  async function createMesa(e: React.FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setErr(null);
     setNotice(null);
@@ -54,13 +58,12 @@ export default function CajaPage() {
       const r = await fetch("/api/bills", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ table, total: Number(total) }),
+        body: JSON.stringify({ table: name.trim() }),
       });
       const j = await r.json();
-      if (!j.bill) throw new Error(j.error || "No se pudo crear la cuenta");
-      setBill(j.bill);
-      if (j.qrError)
-        setNotice("Cuenta creada, pero el QR falló: " + j.qrError + " — usa «Reabrir QR».");
+      if (!j.bill) throw new Error(j.error || "No se pudo crear la mesa");
+      if (j.qrError) setNotice("Mesa creada, pero el QR falló: " + j.qrError + " — reábrelo desde el detalle.");
+      router.push(`/caja/${j.bill.id}`);
     } catch (e: any) {
       setErr(e.message);
     } finally {
@@ -68,53 +71,8 @@ export default function CajaPage() {
     }
   }
 
-  async function act(path: string) {
-    if (!bill) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await fetch(`/api/bills/${bill.id}/${path}`, { method: "POST" });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "Error");
-      setBill(j.bill);
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function closeBill() {
-    if (!bill) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await fetch(`/api/bills/${bill.id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "close" }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "Error");
-      setBill(j.bill);
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function copy(url: string) {
-    if (navigator.clipboard) navigator.clipboard.writeText(url);
-  }
-
-  const rRaised = bill ? raised(bill) : 0;
-  const rRemaining = bill ? remaining(bill) : 0;
-  const rPct = bill ? pct(bill) : 0;
-  const expired = bill ? qrExpired(bill) : false;
-  const leftSec = bill?.qr
-    ? Math.max(0, bill.qr.expiresAt - Math.floor(Date.now() / 1000))
-    : 0;
+  const activas = (bills ?? []).filter((b) => b.status !== "closed");
+  const cerradas = (bills ?? []).filter((b) => b.status === "closed");
 
   return (
     <div className="wrap">
@@ -123,7 +81,7 @@ export default function CajaPage() {
           <div className="logo">🧾</div>
           <div>
             <h1>La Cuenta Por Favor — Caja</h1>
-            <p>Crea la cuenta de la mesa y vigila los pagos en vivo</p>
+            <p>Tus mesas del servicio: abre una, anota lo que consumió cada quien y cobra con CoDi</p>
           </div>
         </div>
         <div className="header-actions">
@@ -137,200 +95,92 @@ export default function CajaPage() {
       {err && <div className="notice err">⚠️ {err}</div>}
       {notice && <div className="notice warn">{notice}</div>}
 
-      {!bill ? (
-        <div className="card" style={{ maxWidth: 460, margin: "30px auto" }}>
-          <div className="head">
-            <h2>🍽️ Nueva cuenta</h2>
-          </div>
-          <div className="body">
-            <div className="field">
-              <label>Mesa</label>
-              <input value={table} onChange={(e) => setTable(e.target.value)} placeholder="Ej. 5" />
-            </div>
-            <div className="field">
-              <label>Total de la cuenta (MXN)</label>
-              <input
-                type="number"
-                value={total}
-                onChange={(e) => setTotal(e.target.value)}
-              />
-            </div>
-            <button className="btn gift" disabled={busy} onClick={createBillAction}>
-              {busy ? "Creando…" : "Crear cuenta + QR CoDi"}
-            </button>
-            <div className="notice info" style={{ marginTop: 14 }}>
-              Se genera un QR CoDi <b>abierto</b> (amount 0): cada comensal aporta lo suyo y el QR
-              admite varios pagos hasta expirar.
-            </div>
-          </div>
+      <form className="card new-mesa" onSubmit={createMesa}>
+        <div className="body row">
+          <input
+            aria-label="Nombre o número de la mesa"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ej. Mesa 5"
+            maxLength={12}
+            required
+          />
+          <button className="btn gift" disabled={busy || !name.trim()} type="submit">
+            {busy ? "Abriendo…" : "＋ Abrir mesa"}
+          </button>
+        </div>
+      </form>
+
+      {bills === null ? (
+        <div className="empty" style={{ paddingTop: 40 }}>
+          Cargando mesas…
+        </div>
+      ) : activas.length === 0 && cerradas.length === 0 ? (
+        <div className="empty" style={{ paddingTop: 40 }}>
+          Aún no hay mesas. Abre la primera 👆
         </div>
       ) : (
-        <div className="grid2">
-          <div>
-            <div className="card">
-              <div className="head">
-                <h2>🪑 Mesa {bill.table}</h2>
-                {statusBadge(bill)}
-              </div>
-              <div className="body">
-                <div className="prog-label">
-                  <span className="raised">{money(rRaised)} recibidos</span>
-                  <span className="goal">
-                    faltan {money(rRemaining)} · {rPct}%
-                  </span>
-                </div>
-                <div className={"progress" + (rPct >= 100 ? " full" : "")}>
-                  <div className="bar" style={{ width: rPct + "%" }} />
-                </div>
-
-                {bill.status === "paid" && (
-                  <div className="notice ok" style={{ marginTop: 14 }}>
-                    ✅ Cuenta saldada: {money(rRaised)} de {money(bill.total)}.
+        <>
+          <div className="mesas-grid">
+            {activas.map((b) => {
+              const rRaised = raised(b);
+              const rPct = pct(b);
+              return (
+                <Link key={b.id} href={`/caja/${b.id}`} className="card mesa-card">
+                  <div className="head">
+                    <h2>🪑 {b.table}</h2>
+                    {statusBadge(b)}
                   </div>
-                )}
-                {bill.status === "closed" && (
-                  <div className="notice info" style={{ marginTop: 14 }}>
-                    Cuenta cerrada por caja.
+                  <div className="body">
+                    <div className="prog-label">
+                      <span className="raised">{money(rRaised)}</span>
+                      <span className="goal">
+                        {b.total > 0 ? `de ${money(b.total)} · ${rPct}%` : "sin total aún"}
+                      </span>
+                    </div>
+                    <div className={"progress" + (rPct >= 100 && b.total > 0 ? " full" : "")}>
+                      <div className="bar" style={{ width: (b.total > 0 ? rPct : 0) + "%" }} />
+                    </div>
+                    <div className="mesa-meta">
+                      <span>
+                        👥 {b.people.length} {b.people.length === 1 ? "comensal" : "comensales"}
+                      </span>
+                      <span>🧾 {b.contributions.length} pagos</span>
+                      <span>🕐 {timeAgo(b.createdAt)}</span>
+                    </div>
                   </div>
-                )}
-
-                <div className="center" style={{ marginTop: 16 }}>
-                  {bill.qr && !expired && bill.status !== "closed" ? (
-                    <>
-                      <div className="qr-frame">
-                        {bill.qr.qrImage ? (
-                          <img
-                            src={`data:image/png;base64,${bill.qr.qrImage}`}
-                            alt="QR CoDi de la cuenta"
-                          />
-                        ) : (
-                          <div className="ph">QR sin imagen</div>
-                        )}
-                      </div>
-                      <div className="countdown">⏳ QR válido {mmss(leftSec)}</div>
-                      <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                        QR abierto: cada comensal escribe el monto que aporta. Admite N pagos.
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="countdown expired">⌛ QR expirado</div>
-                      <div>
-                        <button
-                          className="btn ghost small"
-                          disabled={busy || bill.status === "closed"}
-                          onClick={() => act("qr")}
-                        >
-                          🔄 Reabrir QR
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="head">
-                <h2>💳 Link de pago (tarjeta)</h2>
-              </div>
-              <div className="body">
-                {bill.link ? (
-                  <div className="linkbox">
-                    <code>{bill.link.url}</code>
-                    <button aria-label="Copiar link de pago" onClick={() => copy(bill.link!.url)}>copiar</button>
-                  </div>
-                ) : (
-                  <div className="notice info">
-                    Para quien no tiene app bancaria: genera un link por el saldo restante (
-                    {money(rRemaining)}).
-                  </div>
-                )}
-                <button
-                  className="btn ghost block"
-                  disabled={busy || rRemaining <= 0 || bill.status === "closed"}
-                  onClick={() => act("link")}
-                >
-                  {bill.link ? "🔄 Actualizar link por el saldo" : "Generar link por el saldo"}
-                </button>
-              </div>
-            </div>
+                </Link>
+              );
+            })}
           </div>
 
-          <aside>
-            <div className="card">
-              <div className="head">
-                <h2>🧾 Resumen</h2>
-              </div>
-              <div className="body">
-                <div className="totrow">
-                  <span className="k">Total</span>
-                  <span className="v">{money(bill.total)}</span>
-                </div>
-                <div className="totrow">
-                  <span className="k">Recibido</span>
-                  <span className="v">{money(rRaised)}</span>
-                </div>
-                <div className="totrow total">
-                  <span className="k">Saldo</span>
-                  <span className="v">{money(rRemaining)}</span>
-                </div>
-                <div className="totrow">
-                  <span className="k">Aportaciones</span>
-                  <span className="v">{bill.contributions.length}</span>
-                </div>
-                <div className="btnrow">
-                  <Link href={`/mesa/${bill.id}`} className="btn primary">
-                    📱 Ver vista del cliente
-                  </Link>
-                  {bill.status === "open" && rPct >= 100 && (
-                    <button className="btn success" disabled={busy} onClick={closeBill}>
-                      Cerrar cuenta
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="head">
-                <h2>🔔 Aportaciones en vivo</h2>
-              </div>
-              <div className="body">
-                {bill.contributions.length === 0 ? (
-                  <div className="empty">
-                    Esperando la primera aportación…
-                    <br />
-                    Escanea el QR con tu app bancaria.
-                  </div>
-                ) : (
-                  bill.contributions
-                    .slice()
-                    .reverse()
-                    .map((c) => (
-                      <div className="contrib" key={c.transactionId}>
-                        <span className="who">
-                          <span
-                            className={"src " + (c.source === "codi" ? "codit" : "cardt")}
-                          >
-                            {c.source === "codi" ? "CoDi" : "Tarjeta"}
-                          </span>
-                          {c.payerHint ?? "comensal"}
-                        </span>
-                        <span className="amt">+{money(c.amount)}</span>
+          {cerradas.length > 0 && (
+            <>
+              <h3 className="section-title">Cerradas</h3>
+              <div className="mesas-grid dim">
+                {cerradas.map((b) => (
+                  <Link key={b.id} href={`/caja/${b.id}`} className="card mesa-card">
+                    <div className="head">
+                      <h2>🪑 {b.table}</h2>
+                      {statusBadge(b)}
+                    </div>
+                    <div className="body">
+                      <div className="mesa-meta">
+                        <span>{money(raised(b))} recibidos</span>
+                        <span>{b.contributions.length} pagos</span>
                       </div>
-                    ))
-                )}
+                    </div>
+                  </Link>
+                ))}
               </div>
-            </div>
-          </aside>
-        </div>
+            </>
+          )}
+        </>
       )}
 
       <footer>
-        La Cuenta Por Favor — demo del Hackatón México. Webhooks reales vía{" "}
-        <code>/api/webhooks/pey</code> con firma Standard Webhooks e idempotencia por{" "}
-        <code>transactionId</code>.
+        Cada mesa tiene su QR CoDi abierto y su link de tarjeta. Las aportaciones llegan por webhook en
+        vivo con idempotencia por <code>transactionId</code>.
       </footer>
     </div>
   );

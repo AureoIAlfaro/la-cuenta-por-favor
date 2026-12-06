@@ -1,0 +1,497 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import ThemeToggle from "@/components/theme-toggle";
+import { itemsSum, pct, peopleSum, qrExpired, raised, remaining } from "@/lib/bill-utils";
+import type { Bill } from "@/lib/types";
+
+function money(n: number) {
+  return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+}
+function mmss(s: number) {
+  const m = Math.floor(s / 60);
+  const ss = s % 60;
+  return `${m}:${String(ss).padStart(2, "0")}`;
+}
+function statusBadge(bill: Bill) {
+  if (bill.status === "paid") return <span className="badge paid">Saldada ✓</span>;
+  if (bill.status === "closed") return <span className="badge closed">Cerrada</span>;
+  return <span className="badge open">Abierta</span>;
+}
+
+type PersonRow = { key: number; name: string; amount: string };
+type ItemRow = { key: number; name: string; price: string; person: string };
+let rowKey = 0;
+const nextKey = () => ++rowKey;
+
+export default function MesaDetallePage() {
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+
+  // Estado del servidor (se refresca solo): pagos, QR, estado.
+  const [server, setServer] = useState<{ bill: Bill; raised: number; remaining: number; pct: number } | null>(null);
+  const [notFound, setNotFound] = useState(false);
+
+  // Editores locales (los controla el mesero; se guardan con PATCH).
+  const [people, setPeople] = useState<PersonRow[]>([]);
+  const [items, setItems] = useState<ItemRow[]>([]);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const initialized = useRef(false);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/bills/${id}`, { cache: "no-store" });
+      if (r.status === 404) {
+        setNotFound(true);
+        return;
+      }
+      if (r.ok) {
+        const j = await r.json();
+        setServer(j);
+        if (!initialized.current) {
+          initialized.current = true;
+          setPeople(
+            (j.bill.people ?? []).length
+              ? j.bill.people.map((p: any) => ({ key: nextKey(), name: p.name, amount: String(p.amount) }))
+              : [{ key: nextKey(), name: "", amount: "" }]
+          );
+          setItems((j.bill.items ?? []).map((i: any) => ({ key: nextKey(), name: i.name, price: String(i.price), person: i.person ?? "" })));
+        }
+      }
+    } catch {
+      /* reintenta */
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 2500);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const editable = !!server && server.bill.status === "open";
+
+  async function save() {
+    if (!server) return;
+    setSaving(true);
+    setErr(null);
+    try {
+      const cleanPeople = people
+        .filter((p) => p.name.trim() || p.amount.trim())
+        .map((p) => ({ name: p.name.trim(), amount: Number(p.amount) || 0 }));
+      const cleanItems = items
+        .filter((i) => i.name.trim() || i.price.trim())
+        .map((i) => ({ name: i.name.trim(), price: Number(i.price) || 0, ...(i.person ? { person: i.person } : {}) }));
+      const r = await fetch(`/api/bills/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ people: cleanPeople, items: cleanItems }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Error al guardar");
+      setServer(j);
+      setDirty(false);
+      setSavedFlash(true);
+      setTimeout(() => setSavedFlash(false), 1600);
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function act(path: string) {
+    if (!server) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch(`/api/bills/${server.bill.id}/${path}`, { method: "POST" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Error");
+      setServer((s) => (s ? { ...s, bill: j.bill } : s));
+      await load();
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function closeBill() {
+    if (!server) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch(`/api/bills/${server.bill.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "close" }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Error");
+      setServer((s) => (s ? { ...s, bill: j.bill } : s));
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (notFound) {
+    return (
+      <div className="wrap">
+        <div className="card" style={{ maxWidth: 460, margin: "40px auto" }}>
+          <div className="body center">
+            <div style={{ fontSize: 40 }}>🤔</div>
+            <p>Mesa no encontrada.</p>
+            <Link href="/caja" className="btn ghost">
+              Ir a mis mesas
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!server) {
+    return (
+      <div className="wrap center" style={{ paddingTop: 60 }}>
+        <p>Cargando la mesa…</p>
+      </div>
+    );
+  }
+
+  const bill = server.bill;
+  const localTotal = +peopleSum({ ...bill, people: people.filter((p) => p.name.trim() || p.amount.trim()).map((p) => ({ name: p.name, amount: Number(p.amount) || 0 })) } as Bill).toFixed(2);
+  const localItems = +itemsSum({ ...bill, items: items.filter((i) => i.name.trim() || i.price.trim()).map((i) => ({ name: i.name, price: Number(i.price) || 0 })) } as Bill).toFixed(2);
+  const expired = qrExpired(bill);
+  const leftSec = bill.qr ? Math.max(0, bill.qr.expiresAt - Math.floor(Date.now() / 1000)) : 0;
+  const names = people.map((p) => p.name.trim()).filter(Boolean);
+
+  return (
+    <div className="wrap">
+      <header className="top">
+        <div className="brand">
+          <div className="logo">🧾</div>
+          <div>
+            <h1>Mesa {bill.table}</h1>
+            <p>Anota quién consumió cuánto, genera el QR y vigila los pagos</p>
+          </div>
+        </div>
+        <div className="header-actions">
+          <ThemeToggle />
+          <Link href="/caja" className="badge demo" style={{ textDecoration: "none" }}>
+            ← Mis mesas
+          </Link>
+        </div>
+      </header>
+
+      {err && <div className="notice err">⚠️ {err}</div>}
+      {savedFlash && (
+        <div className="notice ok" role="status" aria-live="polite">
+          💾 Guardado — la cuenta quedó en {money(localTotal)}.
+        </div>
+      )}
+
+      <div className="grid2">
+        <div>
+          {/* ---- Comensales ---- */}
+          <div className="card">
+            <div className="head">
+              <h2>👥 ¿Quién consumió qué?</h2>
+              {statusBadge(bill)}
+            </div>
+            <div className="body">
+              {people.length === 0 && (
+                <div className="empty">Agrega a los comensales de la mesa y cuánto consumió cada uno.</div>
+              )}
+              {people.map((p, idx) => (
+                <div className="editor-row" key={p.key}>
+                  <input
+                    aria-label={`Nombre del comensal ${idx + 1}`}
+                    value={p.name}
+                    disabled={!editable}
+                    placeholder={`Comensal ${idx + 1}`}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setPeople(people.map((x) => (x.key === p.key ? { ...x, name: e.target.value } : x)));
+                    }}
+                  />
+                  <input
+                    aria-label={`Monto consumido por ${p.name || `comensal ${idx + 1}`}`}
+                    value={p.amount}
+                    disabled={!editable}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="$ 0"
+                    className="amount"
+                    onChange={(e) => {
+                      setDirty(true);
+                      setPeople(people.map((x) => (x.key === p.key ? { ...x, amount: e.target.value } : x)));
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`Quitar comensal ${p.name || idx + 1}`}
+                    disabled={!editable}
+                    onClick={() => {
+                      setDirty(true);
+                      setPeople(people.filter((x) => x.key !== p.key));
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              {editable && (
+                <>
+                  <button
+                    type="button"
+                    className="btn ghost small block"
+                    style={{ marginTop: 10 }}
+                    onClick={() => setPeople([...people, { key: nextKey(), name: "", amount: "" }])}
+                  >
+                    ＋ Agregar comensal
+                  </button>
+                  <div className="editor-total">
+                    <span>Total de la cuenta</span>
+                    <b>{money(localTotal)}</b>
+                  </div>
+                </>
+              )}
+              <div className="btnrow">
+                <button className="btn gift" disabled={!editable || saving || !dirty} onClick={save}>
+                  {saving ? "Guardando…" : dirty ? "💾 Guardar cuenta" : "Guardado ✓"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ---- Pedidos ---- */}
+          <div className="card">
+            <div className="head">
+              <h2>🍽️ Pedidos de la mesa</h2>
+              <span className="badge closed">opcional</span>
+            </div>
+            <div className="body">
+              <p className="hint">
+                Registra lo que pidieron para saber quién pidió qué. Es informativo: el total lo manda lo
+                anotado en comensales.
+              </p>
+              {items.map((it, idx) => (
+                <div className="editor-row three" key={it.key}>
+                  <input
+                    aria-label={`Ítem ${idx + 1}`}
+                    value={it.name}
+                    disabled={!editable}
+                    placeholder="Ej. Tacos al pastor ×3"
+                    onChange={(e) => {
+                      setDirty(true);
+                      setItems(items.map((x) => (x.key === it.key ? { ...x, name: e.target.value } : x)));
+                    }}
+                  />
+                  <input
+                    aria-label={`Precio del ítem ${idx + 1}`}
+                    value={it.price}
+                    disabled={!editable}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="$"
+                    className="amount"
+                    onChange={(e) => {
+                      setDirty(true);
+                      setItems(items.map((x) => (x.key === it.key ? { ...x, price: e.target.value } : x)));
+                    }}
+                  />
+                  <div className="row-end">
+                    <select
+                      aria-label={`¿A quién se le asigna el ítem ${idx + 1}?`}
+                      value={it.person}
+                      disabled={!editable}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setItems(items.map((x) => (x.key === it.key ? { ...x, person: e.target.value } : x)));
+                      }}
+                    >
+                      <option value="">¿de quién?</option>
+                      {names.map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Quitar ítem ${idx + 1}`}
+                      disabled={!editable}
+                      onClick={() => {
+                        setDirty(true);
+                        setItems(items.filter((x) => x.key !== it.key));
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {editable && (
+                <button
+                  type="button"
+                  className="btn ghost small block"
+                  style={{ marginTop: 10 }}
+                  onClick={() => setItems([...items, { key: nextKey(), name: "", price: "", person: "" }])}
+                >
+                  ＋ Agregar ítem
+                </button>
+              )}
+              {items.length > 0 && (
+                <div className="editor-total">
+                  <span>Suma de pedidos</span>
+                  <b>{money(localItems)}</b>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <aside>
+          {/* ---- Cobro ---- */}
+          <div className="card">
+            <div className="head">
+              <h2>💰 Cobro</h2>
+            </div>
+            <div className="body">
+              <div className="prog-label">
+                <span className="raised">{money(server.raised)} recibidos</span>
+                <span className="goal">
+                  {bill.total > 0 ? `faltan ${money(server.remaining)} · ${server.pct}%` : "guarda la cuenta para fijar el total"}
+                </span>
+              </div>
+              <div className={"progress" + (server.pct >= 100 && bill.total > 0 ? " full" : "")}>
+                <div className="bar" style={{ width: (bill.total > 0 ? server.pct : 0) + "%" }} />
+              </div>
+
+              {bill.status === "paid" && (
+                <div className="notice ok" style={{ marginTop: 14 }}>
+                  ✅ Cuenta saldada: {money(server.raised)} de {money(bill.total)}.
+                </div>
+              )}
+              {bill.status === "closed" && (
+                <div className="notice info" style={{ marginTop: 14 }}>
+                  Mesa cerrada.
+                </div>
+              )}
+
+              <div className="center" style={{ marginTop: 14 }}>
+                {bill.qr && !expired && bill.status !== "closed" ? (
+                  <>
+                    <div className="qr-frame">
+                      {bill.qr.qrImage ? (
+                        <img src={`data:image/png;base64,${bill.qr.qrImage}`} alt={`QR CoDi de la mesa ${bill.table}`} />
+                      ) : (
+                        <div className="ph">QR sin imagen</div>
+                      )}
+                    </div>
+                    <div className="countdown">⏳ QR válido {mmss(leftSec)}</div>
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                      QR abierto: cada comensal escribe lo que aporta. Admite N pagos.
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="countdown expired">⌛ QR expirado</div>
+                    <button
+                      className="btn ghost small"
+                      disabled={busy || bill.status === "closed"}
+                      onClick={() => act("qr")}
+                    >
+                      🔄 Reabrir QR
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {bill.link && (
+                <div className="linkbox">
+                  <code>{bill.link.url}</code>
+                  <button
+                    aria-label="Copiar link de pago"
+                    onClick={() => navigator.clipboard?.writeText(bill.link!.url)}
+                  >
+                    copiar
+                  </button>
+                </div>
+              )}
+              <div className="btnrow two">
+                <button
+                  className="btn ghost"
+                  disabled={busy || bill.total <= 0 || bill.status === "closed"}
+                  onClick={() => act("link")}
+                >
+                  {bill.link ? "🔄 Link por saldo" : "💳 Link tarjeta"}
+                </button>
+                <Link href={`/mesa/${bill.id}`} className="btn primary">
+                  📱 Vista cliente
+                </Link>
+              </div>
+              {bill.status === "open" && bill.total > 0 && server.pct >= 100 && (
+                <div className="btnrow">
+                  <button className="btn success" disabled={busy} onClick={closeBill}>
+                    Cerrar mesa
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ---- Aportaciones ---- */}
+          <div className="card">
+            <div className="head">
+              <h2>🔔 Aportaciones en vivo</h2>
+            </div>
+            <div className="body" aria-live="polite">
+              {bill.contributions.length === 0 ? (
+                <div className="empty">
+                  Esperando la primera aportación…
+                  <br />
+                  Escanea el QR con la app bancaria.
+                </div>
+              ) : (
+                bill.contributions
+                  .slice()
+                  .reverse()
+                  .map((c) => (
+                    <div className="contrib" key={c.transactionId}>
+                      <span className="who">
+                        <span className={"src " + (c.source === "codi" ? "codit" : "cardt")}>
+                          {c.source === "codi" ? "CoDi" : "Tarjeta"}
+                        </span>
+                        {c.payerHint ?? "comensal"}
+                      </span>
+                      <span className="amt">+{money(c.amount)}</span>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer>
+        Mesa {bill.table} · el QR y el link cobran directo a la CLABE del restaurante vía Pey.
+      </footer>
+    </div>
+  );
+}
