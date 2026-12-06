@@ -20,8 +20,14 @@ export function verifyStandardWebhook(
     return { ok: false, reason: "timestamp fuera de tolerancia (replay)" };
   }
 
+  // Spec Standard Webhooks: la clave HMAC es el valor base64-decodeado del
+  // secreto tras el prefijo "whsec_".
+  const key = secret.startsWith("whsec_")
+    ? Buffer.from(secret.slice(6), "base64")
+    : Buffer.from(secret);
+
   const expected = crypto
-    .createHmac("sha256", secret)
+    .createHmac("sha256", key)
     .update(`${id}.${ts}.${rawBody}`)
     .digest("base64");
 
