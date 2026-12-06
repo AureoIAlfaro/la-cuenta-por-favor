@@ -5,10 +5,19 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import { pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
-import type { Bill } from "@/lib/types";
+import type { Bill, MesaItem } from "@/lib/types";
 
 function money(n: number) {
   return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+}
+
+/** Adorno tipo bolígrafo, como en el formato de papel. */
+function Ornament({ className = "" }: { className?: string }) {
+  return (
+    <div className={"os-orn " + className} aria-hidden="true">
+      ❧ ─── ❤ ─── ❧
+    </div>
+  );
 }
 
 export default function MesaPage() {
@@ -67,9 +76,7 @@ export default function MesaPage() {
       <div className="wrap">
         <div className="card" style={{ maxWidth: 460, margin: "40px auto" }}>
           <div className="body center">
-            <div className="big" style={{ fontSize: 40 }}>
-              🤔
-            </div>
+            <div style={{ fontSize: 40 }}>🤔</div>
             <p>Cuenta no encontrada. Pide al mesero la liga de tu mesa.</p>
             <Link href="/" className="btn ghost">
               Ir al inicio
@@ -92,9 +99,26 @@ export default function MesaPage() {
   const rRemaining = remaining(bill);
   const rPct = pct(bill);
   const expired = qrExpired(bill);
+  const fecha = new Date(bill.createdAt * 1000).toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  // Pedidos agrupados por comensal (los que no tienen dueño van a "Mesa").
+  const items = bill.items ?? [];
+  const byPerson = new Map<string, MesaItem[]>();
+  for (const it of items) {
+    const k = it.person?.trim() || "Mesa";
+    byPerson.set(k, [...(byPerson.get(k) ?? []), it]);
+  }
+  const guestNames = (bill.people ?? []).map((p) => p.name.trim()).filter(Boolean);
+  const blocks = [...new Set([...guestNames, ...byPerson.keys()])];
+  const amountOf = (name: string) =>
+    (bill.people ?? []).find((p) => p.name.trim() === name)?.amount ?? 0;
 
   return (
-    <div className="wrap" style={{ maxWidth: 640 }}>
+    <div className="wrap" style={{ maxWidth: 680 }}>
       <header className="top">
         <div className="brand">
           <div className="logo">🧾</div>
@@ -125,91 +149,152 @@ export default function MesaPage() {
         </div>
       )}
 
-      <div className="card">
-        <div className="head">
-          <h2>🍽️ Cuenta de la mesa</h2>
-          {bill.status === "closed" ? (
-            <span className="badge closed">Cerrada</span>
-          ) : bill.status === "paid" ? (
-            <span className="badge paid">Saldada ✓</span>
-          ) : (
-            <span className="badge open">Abierta</span>
-          )}
+      {/* ---- formato de papel "Mi Pedido" ---- */}
+      <div className="order-sheet">
+        <Ornament />
+        <h2 className="os-title">Mi Pedido</h2>
+        <div className="os-meta">
+          Cliente: <b>Mesa {bill.table}</b> · {fecha}
         </div>
-        <div className="body">
+        <div className="os-meta">Cuenta compartida — cada quien aporta lo suyo</div>
+
+        <div style={{ marginTop: 16 }}>
           <div className="prog-label">
             <span className="raised">{money(rRaised)} aportados</span>
             <span className="goal">
-              faltan {money(rRemaining)} · {rPct}%
+              {bill.total > 0 ? `faltan ${money(rRemaining)} · ${rPct}%` : "esperando el total de la mesa"}
             </span>
           </div>
-          <div className={"progress" + (rPct >= 100 ? " full" : "")}>
-            <div className="bar" style={{ width: rPct + "%" }} />
+          <div className={"progress" + (rPct >= 100 && bill.total > 0 ? " full" : "")}>
+            <div className="bar" style={{ width: (bill.total > 0 ? rPct : 0) + "%" }} />
           </div>
+        </div>
 
-          {(bill.people ?? []).length > 0 && (
-            <div className="people-chips" aria-label="Consumo por comensal">
-              {bill.people.map((p, i) => (
-                <span className="chip" key={p.name + i}>
-                  {p.name} <b>{money(p.amount)}</b>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {bill.status === "open" && (
-            <div className="center" style={{ marginTop: 18 }}>
-              {bill.qr && !expired ? (
-                <>
-                  <div className="qr-frame">
-                    {bill.qr.qrImage ? (
-                      <img src={`data:image/png;base64,${bill.qr.qrImage}`} alt="QR CoDi de la mesa" />
-                    ) : (
-                      <div className="ph">QR sin imagen</div>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>
-                    ¿En otro celular? Escanea este QR con tu app bancaria y escribe lo que consumiste.
-                    <br />
-                    El QR admite varios pagos hasta que expire.
-                  </div>
-                </>
-              ) : (
-                <div className="countdown expired">
-                  ⌛ QR expirado — pídele al mesero que lo reabra
-                </div>
-              )}
-
-              <div className="btnrow">
-                {bill.link ? (
-                  <div className="linkbox">
-                    <code>{bill.link.url}</code>
-                    <button
-                      aria-label="Copiar link de pago"
-                      onClick={() => {
-                        if (navigator.clipboard) navigator.clipboard.writeText(bill.link!.url);
-                      }}
-                    >
-                      copiar
-                    </button>
-                  </div>
-                ) : null}
-                {rRemaining > 0 && (
-                  <button className="btn gift" disabled={busy} onClick={genLink}>
-                    💳 {bill.link ? "Actualizar mi link por el saldo" : "Pagar mi parte con tarjeta"}
-                  </button>
+        {blocks.map((name) => {
+          const theirs = byPerson.get(name) ?? [];
+          const sub = +theirs.reduce((s, i) => s + (Number(i.price) || 0), 0).toFixed(2);
+          const account = amountOf(name);
+          return (
+            <div className="guest-block" key={name}>
+              <div className="guest-name">
+                <span>{name === "Mesa" ? "🍽️ Para la mesa" : name}</span>
+                {name !== "Mesa" && (
+                  <span className="g-account">su cuenta: {money(account)}</span>
                 )}
               </div>
+              {theirs.length > 0 ? (
+                <table className="os-table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th>Unitario</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {theirs.map((it, i) => (
+                      <tr key={i}>
+                        <td>{it.name}</td>
+                        <td>{money(it.price)}</td>
+                        <td>{money(it.price)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={2}>Subtotal</td>
+                      <td>{money(sub)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              ) : (
+                <div className="os-empty">
+                  {name === "Mesa"
+                    ? "Aún no hay pedidos registrados para la mesa."
+                    : "Sin pedidos registrados — aporta lo que quieras con CoDi."}
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          );
+        })}
+
+        {blocks.length === 0 && (
+          <div className="os-empty" style={{ marginTop: 14 }}>
+            El mesero aún no registra a los comensales. Mientras tanto, escanea el QR y aporta lo tuyo.
+          </div>
+        )}
+
+        {bill.total > 0 && (
+          <div className="os-totals">
+            <div>
+              <span>Total de la mesa</span>
+              <b>{money(bill.total)}</b>
+            </div>
+            <div>
+              <span>Recibido</span>
+              <b className="ok">{money(rRaised)}</b>
+            </div>
+            <div>
+              <span>Faltan</span>
+              <b className={rRemaining > 0 ? "pend" : "ok"}>{money(rRemaining)}</b>
+            </div>
+          </div>
+        )}
+
+        {bill.status === "open" && (
+          <div className="center" style={{ marginTop: 18 }}>
+            {bill.qr && !expired ? (
+              <>
+                <div className="qr-frame">
+                  {bill.qr.qrImage ? (
+                    <img src={`data:image/png;base64,${bill.qr.qrImage}`} alt="QR CoDi de la mesa" />
+                  ) : (
+                    <div className="ph">QR sin imagen</div>
+                  )}
+                </div>
+                <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>
+                  ¿En otro celular? Escanea este QR con tu app bancaria y escribe lo que consumiste.
+                  <br />
+                  El QR admite varios pagos hasta que expire.
+                </div>
+              </>
+            ) : (
+              <div className="countdown expired">
+                ⌛ QR expirado — pídele al mesero que lo reabra
+              </div>
+            )}
+
+            <div className="btnrow">
+              {bill.link ? (
+                <div className="linkbox">
+                  <code>{bill.link.url}</code>
+                  <button
+                    aria-label="Copiar link de pago"
+                    onClick={() => {
+                      if (navigator.clipboard) navigator.clipboard.writeText(bill.link!.url);
+                    }}
+                  >
+                    copiar
+                  </button>
+                </div>
+              ) : null}
+              {rRemaining > 0 && (
+                <button className="btn gift" disabled={busy} onClick={genLink}>
+                  💳 {bill.link ? "Actualizar mi link por el saldo" : "Pagar mi parte con tarjeta"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <Ornament className="os-foot-orn" />
       </div>
 
       <div className="card">
         <div className="head">
           <h2>🔔 Aportaciones</h2>
         </div>
-        <div className="body">
+        <div className="body" aria-live="polite">
           {bill.contributions.length === 0 ? (
             <div className="empty">Aún no hay aportaciones — ¡échale ganas la primera!</div>
           ) : (

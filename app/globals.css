@@ -435,6 +435,69 @@ a { color: var(--primary-ink); }
 }
 .editor-total b { font-size: 18px; color: var(--primary-ink); font-variant-numeric: tabular-nums; font-family: var(--font-display); }
 
+/* ---------- formato de papel "Mi Pedido" (vista del cliente) ---------- */
+.order-sheet {
+  position: relative;
+  background: var(--paper);
+  border: 1.5px solid var(--line-dash);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 22px 20px 20px;
+}
+.order-sheet::before {
+  content: ""; position: absolute; inset: 6px; pointer-events: none;
+  border: 1px dashed var(--line-dash); border-radius: 9px;
+}
+.os-orn { text-align: center; color: var(--line-dash); font-size: 14px; letter-spacing: 3px; user-select: none; }
+.os-foot-orn { margin-top: 20px; }
+.os-title {
+  font-family: var(--font-hand, var(--font-display));
+  font-size: 44px; line-height: 1; font-weight: 700;
+  text-align: center; margin: 6px 0 4px; color: var(--ink);
+}
+.os-meta { text-align: center; font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+.os-meta b { color: var(--ink); }
+
+.guest-block { margin-top: 18px; }
+.guest-name {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  font-family: var(--font-hand, var(--font-display));
+  font-size: 25px; line-height: 1.15; color: var(--ink);
+  border-bottom: 1.5px solid var(--line-dash); padding-bottom: 3px; margin-bottom: 8px;
+}
+.g-account {
+  font-family: var(--font-inter, sans-serif); font-size: 12px; font-weight: 600;
+  color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.os-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.os-table th {
+  text-align: left; font-size: 11px; font-weight: 700; color: var(--muted);
+  padding: 4px 6px; border-bottom: 1px solid var(--line);
+}
+.os-table th:nth-child(n + 2), .os-table td:nth-child(n + 2) { text-align: right; }
+.os-table td { padding: 6px; border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.os-table tbody tr:last-child td { border-bottom: none; }
+.os-table tfoot td {
+  border-top: 1.5px solid var(--line-dash); border-bottom: none;
+  padding-top: 8px; font-weight: 800; color: var(--primary-ink);
+}
+.os-empty { font-size: 13px; color: var(--muted); font-style: italic; padding: 6px 2px; }
+
+.os-totals {
+  margin: 20px 0 0 auto; width: min(300px, 100%);
+  border-top: 2px solid var(--line-dash); padding-top: 10px;
+  display: grid; gap: 6px; font-size: 14px;
+}
+.os-totals > div { display: flex; justify-content: space-between; gap: 10px; }
+.os-totals span { color: var(--muted); }
+.os-totals b { font-variant-numeric: tabular-nums; }
+.os-totals b.ok { color: var(--success-ink); }
+.os-totals b.pend { color: var(--warn-ink); }
+
+/* fila de 3 columnas en el editor de pedidos (ítem · precio · dueño/quitar) */
+.editor-row.three { flex-wrap: wrap; }
+.editor-row.three > input:first-child { flex: 1 1 140px; }
+
 /* ---------- chips comensales ---------- */
 .people-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .chip {

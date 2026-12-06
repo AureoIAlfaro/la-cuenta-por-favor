@@ -22,9 +22,20 @@ function statusBadge(bill: Bill) {
 }
 
 type PersonRow = { key: number; name: string; amount: string };
-type ItemRow = { key: number; name: string; price: string; person: string };
+type ItemRow = { key: number; name: string; price: string; person: string; appliedTo: string; appliedAmount: number };
 let rowKey = 0;
 const nextKey = () => ++rowKey;
+
+/** Suma/resta `delta` al monto del comensal `name` (la primera coincidencia). */
+function bumpPerson(rows: PersonRow[], name: string, delta: number): PersonRow[] {
+  if (!name || !delta) return rows;
+  const idx = rows.findIndex((p) => p.name.trim() === name);
+  if (idx === -1) return rows;
+  const next = rows.slice();
+  const cur = Number(next[idx].amount) || 0;
+  next[idx] = { ...next[idx], amount: String(+((cur + delta).toFixed(2))) };
+  return next;
+}
 
 export default function MesaDetallePage() {
   const params = useParams<{ id: string }>();
@@ -62,7 +73,16 @@ export default function MesaDetallePage() {
               ? j.bill.people.map((p: any) => ({ key: nextKey(), name: p.name, amount: String(p.amount) }))
               : [{ key: nextKey(), name: "", amount: "" }]
           );
-          setItems((j.bill.items ?? []).map((i: any) => ({ key: nextKey(), name: i.name, price: String(i.price), person: i.person ?? "" })));
+          setItems(
+            (j.bill.items ?? []).map((i: any) => ({
+              key: nextKey(),
+              name: i.name,
+              price: String(i.price),
+              person: i.person ?? "",
+              appliedTo: i.person ?? "",
+              appliedAmount: Number(i.price) || 0,
+            }))
+          );
         }
       }
     } catch {
@@ -86,6 +106,36 @@ export default function MesaDetallePage() {
   }, [load]);
 
   const editable = !!server && server.bill.status === "open";
+
+  /* ---- pedidos: al asignar/cambiar persona o precio, el monto se refleja
+     automáticamente en la cuenta de ese comensal ---- */
+  function changeItemPerson(key: number, newPerson: string) {
+    const it = items.find((x) => x.key === key);
+    if (!it) return;
+    let nextPeople = people;
+    if (it.appliedTo) nextPeople = bumpPerson(nextPeople, it.appliedTo, -(it.appliedAmount || 0));
+    if (newPerson) nextPeople = bumpPerson(nextPeople, newPerson, Number(it.price) || 0);
+    setPeople(nextPeople);
+    setItems(items.map((x) => (x.key === key ? { ...x, person: newPerson, appliedTo: newPerson, appliedAmount: Number(x.price) || 0 } : x)));
+    setDirty(true);
+  }
+
+  function changeItemPrice(key: number, value: string) {
+    const it = items.find((x) => x.key === key);
+    if (!it) return;
+    const newP = Number(value) || 0;
+    const delta = newP - (it.appliedAmount || 0);
+    if (it.appliedTo && delta) setPeople(bumpPerson(people, it.appliedTo, delta));
+    setItems(items.map((x) => (x.key === key ? { ...x, price: value, appliedAmount: newP } : x)));
+    setDirty(true);
+  }
+
+  function removeItem(key: number) {
+    const it = items.find((x) => x.key === key);
+    if (it && it.appliedTo && it.appliedAmount) setPeople(bumpPerson(people, it.appliedTo, -(it.appliedAmount || 0)));
+    setItems(items.filter((x) => x.key !== key));
+    setDirty(true);
+  }
 
   async function save() {
     if (!server) return;
@@ -335,8 +385,8 @@ export default function MesaDetallePage() {
             </div>
             <div className="body">
               <p className="hint">
-                Registra lo que pidieron para saber quién pidió qué. Es informativo: el total lo manda lo
-                anotado en comensales.
+                Registra lo que pidieron. Al asignar un pedido a una persona, su monto se suma
+                automático a su cuenta; el total de la mesa lo manda lo anotado en comensales.
               </p>
               {items.map((it, idx) => (
                 <div className="editor-row three" key={it.key}>
@@ -360,20 +410,14 @@ export default function MesaDetallePage() {
                     inputMode="decimal"
                     placeholder="$"
                     className="amount"
-                    onChange={(e) => {
-                      setDirty(true);
-                      setItems(items.map((x) => (x.key === it.key ? { ...x, price: e.target.value } : x)));
-                    }}
+                    onChange={(e) => changeItemPrice(it.key, e.target.value)}
                   />
                   <div className="row-end">
                     <select
                       aria-label={`¿A quién se le asigna el ítem ${idx + 1}?`}
                       value={it.person}
                       disabled={!editable}
-                      onChange={(e) => {
-                        setDirty(true);
-                        setItems(items.map((x) => (x.key === it.key ? { ...x, person: e.target.value } : x)));
-                      }}
+                      onChange={(e) => changeItemPerson(it.key, e.target.value)}
                     >
                       <option value="">¿de quién?</option>
                       {names.map((n) => (
@@ -387,10 +431,7 @@ export default function MesaDetallePage() {
                       className="icon-btn"
                       aria-label={`Quitar ítem ${idx + 1}`}
                       disabled={!editable}
-                      onClick={() => {
-                        setDirty(true);
-                        setItems(items.filter((x) => x.key !== it.key));
-                      }}
+                      onClick={() => removeItem(it.key)}
                     >
                       ✕
                     </button>
@@ -402,7 +443,7 @@ export default function MesaDetallePage() {
                   type="button"
                   className="btn ghost small block"
                   style={{ marginTop: 10 }}
-                  onClick={() => setItems([...items, { key: nextKey(), name: "", price: "", person: "" }])}
+                  onClick={() => setItems([...items, { key: nextKey(), name: "", price: "", person: "", appliedTo: "", appliedAmount: 0 }])}
                 >
                   ＋ Agregar ítem
                 </button>
