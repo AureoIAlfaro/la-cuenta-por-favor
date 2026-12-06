@@ -120,6 +120,8 @@ export default function Home() {
           <LiveReceipt />
         </section>
 
+        <p className="folk-line">Un QR. Todos pagan.</p>
+
         <div className="steps">
           <div className="step">
             <div className="num">1</div>

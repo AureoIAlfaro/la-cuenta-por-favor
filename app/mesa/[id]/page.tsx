@@ -244,7 +244,7 @@ export default function MesaPage() {
                   )}
                 </div>
                 <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>
-                  ¿En otro celular? Escanea este QR con tu app bancaria y escribe lo que consumiste.
+                  Escanea este QR con tu app bancaria y escribe lo que consumiste.
                   <br />
                   El QR admite varios pagos hasta que expire.
                 </div>
@@ -269,7 +269,7 @@ export default function MesaPage() {
                     />
                   </div>
                   <p className="hint center" style={{ margin: "0 0 10px" }}>
-                    Escanea este QR desde otro celular para pagar con tarjeta, o usa la liga:
+                    Escanea el QR para pagar con tarjeta, o usa la liga:
                   </p>
                   <div className="linkbox">
                     <code>{bill.link.url}</code>
@@ -290,6 +290,10 @@ export default function MesaPage() {
                     >
                       copiar
                     </button>
+                  </div>
+                  <div className="notice warn" style={{ margin: "12px 0 0", textAlign: "left" }}>
+                    🧑‍🍳 <b>Para el mesero:</b> el que vaya a pagar con tarjeta que pague al último,
+                    puesto que no acepta poner el monto manualmente.
                   </div>
                 </div>
               ) : null}
