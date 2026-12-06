@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import ThemeToggle from "@/components/theme-toggle";
 import { pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
@@ -102,9 +103,12 @@ export default function MesaPage() {
             <p>Mesa {bill.table} · cuenta compartida</p>
           </div>
         </div>
-        <Link href="/caja" className="badge demo" style={{ textDecoration: "none" }}>
-          Soy mesero →
-        </Link>
+        <div className="header-actions">
+          <ThemeToggle />
+          <Link href="/caja" className="badge demo" style={{ textDecoration: "none" }}>
+            Soy mesero →
+          </Link>
+        </div>
       </header>
 
       {err && <div className="notice err">⚠️ {err}</div>}
@@ -171,6 +175,7 @@ export default function MesaPage() {
                   <div className="linkbox">
                     <code>{bill.link.url}</code>
                     <button
+                      aria-label="Copiar link de pago"
                       onClick={() => {
                         if (navigator.clipboard) navigator.clipboard.writeText(bill.link!.url);
                       }}

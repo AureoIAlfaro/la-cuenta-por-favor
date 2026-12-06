@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import ThemeToggle from "@/components/theme-toggle";
 import { pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
@@ -125,9 +126,12 @@ export default function CajaPage() {
             <p>Crea la cuenta de la mesa y vigila los pagos en vivo</p>
           </div>
         </div>
-        <Link href="/" className="badge demo" style={{ textDecoration: "none" }}>
-          ← Inicio
-        </Link>
+        <div className="header-actions">
+          <ThemeToggle />
+          <Link href="/" className="badge demo" style={{ textDecoration: "none" }}>
+            ← Inicio
+          </Link>
+        </div>
       </header>
 
       {err && <div className="notice err">⚠️ {err}</div>}
@@ -234,7 +238,7 @@ export default function CajaPage() {
                 {bill.link ? (
                   <div className="linkbox">
                     <code>{bill.link.url}</code>
-                    <button onClick={() => copy(bill.link!.url)}>copiar</button>
+                    <button aria-label="Copiar link de pago" onClick={() => copy(bill.link!.url)}>copiar</button>
                   </div>
                 ) : (
                   <div className="notice info">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ThemeToggle from "@/components/theme-toggle";
 
 export default function Home() {
   return (
@@ -11,9 +12,12 @@ export default function Home() {
             <p>Divide la cuenta de tu mesa con un solo QR CoDi</p>
           </div>
         </div>
-        <span className="badge demo">
-          <span className="dot" /> Hackatón México · API de Pey
-        </span>
+        <div className="header-actions">
+          <ThemeToggle />
+          <span className="badge demo">
+            <span className="dot" /> Hackatón México · API de Pey
+          </span>
+        </div>
       </header>
 
       <section className="hero">

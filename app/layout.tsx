@@ -1,15 +1,24 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+
 export const metadata: Metadata = {
-  title: "La Cuenta Por Favor",
+  title: "La Cuenta Por Favor — divide la cuenta con un QR CoDi",
   description:
-    "Divide la cuenta de tu mesa con un solo QR CoDi: cada quien paga lo suyo desde su banco y la cuenta se cierra sola.",
+    "Producto para restaurantes: un QR CoDi abierto por mesa, varios comensales aportan lo suyo desde su app bancaria (o pagan con tarjeta) y la cuenta se cierra sola. Payments powered by Pey.",
 };
+
+// Aplica el tema guardado/preferido antes del primer paint (evita flash).
+const themeInit = `(function(){try{var t=localStorage.getItem("lcp-theme");if(t!=="dark"&&t!=="light"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+      </head>
       <body>{children}</body>
     </html>
   );
