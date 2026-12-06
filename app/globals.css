@@ -172,17 +172,6 @@ a { color: var(--primary-ink); }
 .hero-note { margin-top: 16px; font-size: 13px; color: var(--muted); max-width: 46ch; line-height: 1.6; }
 .hero-note code { font-size: 11.5px; }
 
-.folk-line {
-  font-family: var(--font-display);
-  font-size: clamp(22px, 3.4vw, 30px);
-  font-style: italic;
-  text-align: center;
-  color: var(--primary-ink);
-  margin: 34px 0 8px;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
 /* ---------- el ticket vivo (hero) ---------- */
 .receipt-zone { display: grid; place-items: center; perspective: 900px; }
 .receipt {
@@ -348,12 +337,20 @@ a { color: var(--primary-ink); }
   border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 10px 0;
 }
 .linkbox code { font-family: ui-monospace, monospace; color: var(--gift-ink); word-break: break-all; flex: 1; min-width: 0; }
-.linkbox button {
+.linkbox button,
+.linkbox .lb-btn {
   flex: none; background: var(--card); border: 1px solid var(--line); color: var(--gift-ink); font-weight: 700;
   border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: 12px; font-family: inherit;
+  text-decoration: none; display: inline-block;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
-.linkbox button:hover { border-color: var(--gift); }
+.linkbox button:hover,
+.linkbox .lb-btn:hover { border-color: var(--gift); }
+
+/* QR de la liga de pago (vista del cliente) */
+.link-qr { margin-top: 6px; }
+.qr-frame.compact { width: 200px; height: 200px; margin-bottom: 8px; }
+.qr-frame.compact svg { width: 100%; height: 100%; }
 
 /* ---------- avisos ---------- */
 .notice { border-radius: 12px; padding: 11px 14px; font-size: 13.5px; margin: 12px 0; line-height: 1.5; border: 1px solid transparent; }
@@ -448,8 +445,6 @@ a { color: var(--primary-ink); }
   content: ""; position: absolute; inset: 6px; pointer-events: none;
   border: 1px dashed var(--line-dash); border-radius: 9px;
 }
-.os-orn { text-align: center; color: var(--line-dash); font-size: 14px; letter-spacing: 3px; user-select: none; }
-.os-foot-orn { margin-top: 20px; }
 .os-title {
   font-family: var(--font-hand, var(--font-display));
   font-size: 44px; line-height: 1; font-weight: 700;

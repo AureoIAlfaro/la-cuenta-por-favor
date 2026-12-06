@@ -3,21 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import ThemeToggle from "@/components/theme-toggle";
 import { pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
 import type { Bill, MesaItem } from "@/lib/types";
 
 function money(n: number) {
   return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
-}
-
-/** Adorno tipo bolígrafo, como en el formato de papel. */
-function Ornament({ className = "" }: { className?: string }) {
-  return (
-    <div className={"os-orn " + className} aria-hidden="true">
-      ❧ ─── ❤ ─── ❧
-    </div>
-  );
 }
 
 export default function MesaPage() {
@@ -129,7 +121,7 @@ export default function MesaPage() {
         </div>
         <div className="header-actions">
           <ThemeToggle />
-          <Link href="/caja" className="badge demo" style={{ textDecoration: "none" }}>
+          <Link href={`/caja/${id}`} className="badge demo" style={{ textDecoration: "none" }}>
             Soy mesero →
           </Link>
         </div>
@@ -151,7 +143,6 @@ export default function MesaPage() {
 
       {/* ---- formato de papel "Mi Pedido" ---- */}
       <div className="order-sheet">
-        <Ornament />
         <h2 className="os-title">Mi Pedido</h2>
         <div className="os-meta">
           Cliente: <b>Mesa {bill.table}</b> · {fecha}
@@ -266,16 +257,40 @@ export default function MesaPage() {
 
             <div className="btnrow">
               {bill.link ? (
-                <div className="linkbox">
-                  <code>{bill.link.url}</code>
-                  <button
-                    aria-label="Copiar link de pago"
-                    onClick={() => {
-                      if (navigator.clipboard) navigator.clipboard.writeText(bill.link!.url);
-                    }}
-                  >
-                    copiar
-                  </button>
+                <div className="link-qr">
+                  <div className="qr-frame compact">
+                    <QRCodeSVG
+                      value={bill.link.url}
+                      size={168}
+                      bgColor="#ffffff"
+                      fgColor="#1a1023"
+                      level="M"
+                      aria-label="QR con la liga de pago con tarjeta"
+                    />
+                  </div>
+                  <p className="hint center" style={{ margin: "0 0 10px" }}>
+                    Escanea este QR desde otro celular para pagar con tarjeta, o usa la liga:
+                  </p>
+                  <div className="linkbox">
+                    <code>{bill.link.url}</code>
+                    <a
+                      className="lb-btn"
+                      href={bill.link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Abrir la liga de pago"
+                    >
+                      abrir
+                    </a>
+                    <button
+                      aria-label="Copiar link de pago"
+                      onClick={() => {
+                        if (navigator.clipboard) navigator.clipboard.writeText(bill.link!.url);
+                      }}
+                    >
+                      copiar
+                    </button>
+                  </div>
                 </div>
               ) : null}
               {rRemaining > 0 && (
@@ -286,8 +301,6 @@ export default function MesaPage() {
             </div>
           </div>
         )}
-
-        <Ornament className="os-foot-orn" />
       </div>
 
       <div className="card">
