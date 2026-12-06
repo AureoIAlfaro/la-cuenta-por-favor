@@ -74,6 +74,17 @@ export default function MesasPage() {
   const activas = (bills ?? []).filter((b) => b.status !== "closed");
   const cerradas = (bills ?? []).filter((b) => b.status === "closed");
 
+  async function delMesa(b: Bill) {
+    if (!confirm(`¿Borrar la Mesa ${b.table} definitivamente?\n\nSe elimina la cuenta y sus aportaciones.`)) return;
+    try {
+      const r = await fetch(`/api/bills/${b.id}`, { method: "DELETE" });
+      if (!r.ok) throw new Error("No se pudo borrar");
+      await load();
+    } catch (e: any) {
+      setErr(e.message);
+    }
+  }
+
   return (
     <div className="wrap">
       <header className="top">
@@ -126,30 +137,40 @@ export default function MesasPage() {
               const rRaised = raised(b);
               const rPct = pct(b);
               return (
-                <Link key={b.id} href={`/caja/${b.id}`} className="card mesa-card">
-                  <div className="head">
-                    <h2>🪑 {b.table}</h2>
-                    {statusBadge(b)}
-                  </div>
-                  <div className="body">
-                    <div className="prog-label">
-                      <span className="raised">{money(rRaised)}</span>
-                      <span className="goal">
-                        {b.total > 0 ? `de ${money(b.total)} · ${rPct}%` : "sin total aún"}
-                      </span>
+                <div className="card mesa-card" key={b.id}>
+                  <Link href={`/caja/${b.id}`} className="mesa-link" aria-label={`Abrir ${b.table}`}>
+                    <div className="head">
+                      <h2>🪑 {b.table}</h2>
+                      {statusBadge(b)}
                     </div>
-                    <div className={"progress" + (rPct >= 100 && b.total > 0 ? " full" : "")}>
-                      <div className="bar" style={{ width: (b.total > 0 ? rPct : 0) + "%" }} />
+                    <div className="body">
+                      <div className="prog-label">
+                        <span className="raised">{money(rRaised)}</span>
+                        <span className="goal">
+                          {b.total > 0 ? `de ${money(b.total)} · ${rPct}%` : "sin total aún"}
+                        </span>
+                      </div>
+                      <div className={"progress" + (rPct >= 100 && b.total > 0 ? " full" : "")}>
+                        <div className="bar" style={{ width: (b.total > 0 ? rPct : 0) + "%" }} />
+                      </div>
+                      <div className="mesa-meta">
+                        <span>
+                          👥 {b.people.length} {b.people.length === 1 ? "comensal" : "comensales"}
+                        </span>
+                        <span>🧾 {b.contributions.length} pagos</span>
+                        <span>🕐 {timeAgo(b.createdAt)}</span>
+                      </div>
                     </div>
-                    <div className="mesa-meta">
-                      <span>
-                        👥 {b.people.length} {b.people.length === 1 ? "comensal" : "comensales"}
-                      </span>
-                      <span>🧾 {b.contributions.length} pagos</span>
-                      <span>🕐 {timeAgo(b.createdAt)}</span>
-                    </div>
-                  </div>
-                </Link>
+                  </Link>
+                  <button
+                    type="button"
+                    className="icon-btn mesa-del"
+                    aria-label={`Borrar ${b.table}`}
+                    onClick={() => delMesa(b)}
+                  >
+                    🗑
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -159,18 +180,28 @@ export default function MesasPage() {
               <h3 className="section-title">Cerradas</h3>
               <div className="mesas-grid dim">
                 {cerradas.map((b) => (
-                  <Link key={b.id} href={`/caja/${b.id}`} className="card mesa-card">
-                    <div className="head">
-                      <h2>🪑 {b.table}</h2>
-                      {statusBadge(b)}
-                    </div>
-                    <div className="body">
-                      <div className="mesa-meta">
-                        <span>{money(raised(b))} recibidos</span>
-                        <span>{b.contributions.length} pagos</span>
+                  <div className="card mesa-card" key={b.id}>
+                    <Link href={`/caja/${b.id}`} className="mesa-link" aria-label={`Abrir ${b.table}`}>
+                      <div className="head">
+                        <h2>🪑 {b.table}</h2>
+                        {statusBadge(b)}
                       </div>
-                    </div>
-                  </Link>
+                      <div className="body">
+                        <div className="mesa-meta">
+                          <span>{money(raised(b))} recibidos</span>
+                          <span>{b.contributions.length} pagos</span>
+                        </div>
+                      </div>
+                    </Link>
+                    <button
+                      type="button"
+                      className="icon-btn mesa-del"
+                      aria-label={`Borrar ${b.table}`}
+                      onClick={() => delMesa(b)}
+                    >
+                      🗑
+                    </button>
+                  </div>
                 ))}
               </div>
             </>

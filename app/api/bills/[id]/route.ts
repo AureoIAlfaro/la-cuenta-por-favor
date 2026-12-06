@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
-import { getBill, saveBill } from "@/lib/store";
+import { createBill, deleteBill, getBill, saveBill } from "@/lib/store";
+import { createCodiOpenQr, randomNumRef, shortId } from "@/lib/pey";
 import { pct, raised, remaining } from "@/lib/bill-utils";
-import type { MesaItem, MesaPerson } from "@/lib/types";
+import type { Bill, MesaItem, MesaPerson } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const QR_TTL = 900;
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -113,14 +116,68 @@ export async function POST(req: Request, ctx: Ctx) {
   } catch {
     /* sin body */
   }
-  if (body.action !== "close") {
-    return NextResponse.json({ error: "Acción desconocida" }, { status: 400 });
-  }
   const bill = await getBill(id);
   if (!bill) {
     return NextResponse.json({ error: "Cuenta no encontrada" }, { status: 404 });
   }
-  bill.status = "closed";
-  await saveBill(bill);
-  return NextResponse.json({ bill });
+
+  if (body.action === "close") {
+    bill.status = "closed";
+    await saveBill(bill);
+    return NextResponse.json({ bill });
+  }
+
+  /**
+   * "reset": la mesa ya se saldó/cerró y llegan nuevos clientes.
+   * Se borra la anterior (contribuciones incluidas, para que ningún webhook
+   * viejo pueda volver a sumar) y se crea una nueva con el mismo nombre y QR fresco.
+   */
+  if (body.action === "reset") {
+    const fresh: Bill = {
+      id: shortId(),
+      table: bill.table,
+      total: 0,
+      status: "open",
+      createdAt: Math.floor(Date.now() / 1000),
+      people: [],
+      items: [],
+      qr: null,
+      link: null,
+      contributions: [],
+    };
+    await createBill(fresh);
+    await deleteBill(id);
+    try {
+      const qr = await createCodiOpenQr({
+        concept: `Mesa ${fresh.table} · La Cuenta Por Favor`,
+        numRef: randomNumRef(),
+        expiration: QR_TTL,
+        metadata: { billId: fresh.id, table: fresh.table, app: "la-cuenta-por-favor" },
+      });
+      fresh.qr = {
+        qrId: qr.id,
+        qrImage: qr.qrImage ?? null,
+        expiresAt: Math.floor(Date.now() / 1000) + QR_TTL,
+      };
+      await saveBill(fresh);
+    } catch (e: any) {
+      return NextResponse.json(
+        { bill: fresh, qrError: e.message ?? "Error al crear el QR" },
+        { status: 201 }
+      );
+    }
+    return NextResponse.json({ bill: fresh, reset: true }, { status: 201 });
+  }
+
+  return NextResponse.json({ error: "Acción desconocida" }, { status: 400 });
+}
+
+/** Borrar la mesa por completo (libera el número para otros clientes). */
+export async function DELETE(_req: Request, ctx: Ctx) {
+  const { id } = await ctx.params;
+  const ok = await deleteBill(id);
+  if (!ok) {
+    return NextResponse.json({ error: "Cuenta no encontrada" }, { status: 404 });
+  }
+  return NextResponse.json({ deleted: true });
 }

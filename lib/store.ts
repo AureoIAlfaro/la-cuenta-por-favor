@@ -135,6 +135,16 @@ export async function addContribution(billId: string, c: Contribution): Promise<
   return true;
 }
 
+export async function deleteBill(id: string): Promise<boolean> {
+  if (usePg) {
+    const db = await pgPool();
+    await db.query("DELETE FROM contributions WHERE bill_id=$1", [id]);
+    const r = await db.query("DELETE FROM bills WHERE id=$1", [id]);
+    return r.rowCount > 0;
+  }
+  return mem.delete(id);
+}
+
 export async function findBillByQrId(qrId: string): Promise<Bill | null> {
   const all = await listBills();
   return all.find((b) => b.qr?.qrId === qrId) ?? null;

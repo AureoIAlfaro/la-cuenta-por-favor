@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import { itemsSum, pct, peopleSum, qrExpired, raised, remaining } from "@/lib/bill-utils";
@@ -28,6 +28,7 @@ const nextKey = () => ++rowKey;
 
 export default function MesaDetallePage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params.id;
 
   // Estado del servidor (se refresca solo): pagos, QR, estado.
@@ -67,6 +68,15 @@ export default function MesaDetallePage() {
     } catch {
       /* reintenta */
     }
+  }, [id]);
+
+  useEffect(() => {
+    // Al cambiar de mesa (p. ej. tras reiniciar) se recargan los editores.
+    initialized.current = false;
+    setServer(null);
+    setPeople([]);
+    setItems([]);
+    setDirty(false);
   }, [id]);
 
   useEffect(() => {
@@ -136,6 +146,47 @@ export default function MesaDetallePage() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Error");
       setServer((s) => (s ? { ...s, bill: j.bill } : s));
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Reinicia la mesa saldada/cerrada: borra la anterior y abre una nueva con el mismo nombre. */
+  async function resetMesa() {
+    if (!server) return;
+    if (!confirm(`¿Reiniciar la Mesa ${server.bill.table} para nuevos clientes?\n\nSe archivará la cuenta actual y se abrirá una mesa limpia con QR nuevo.`)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch(`/api/bills/${server.bill.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset" }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Error");
+      router.push(`/caja/${j.bill.id}`);
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteMesa() {
+    if (!server) return;
+    if (!confirm(`¿Borrar la Mesa ${server.bill.table} definitivamente?\n\nSe elimina la cuenta y sus aportaciones. No se puede deshacer.`)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch(`/api/bills/${server.bill.id}`, { method: "DELETE" });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j.error || "Error");
+      }
+      router.push("/caja");
     } catch (e: any) {
       setErr(e.message);
     } finally {
@@ -453,6 +504,21 @@ export default function MesaDetallePage() {
                   </button>
                 </div>
               )}
+              {(bill.status === "paid" || bill.status === "closed") && (
+                <div className="btnrow">
+                  <button className="btn success" disabled={busy} onClick={resetMesa}>
+                    🔄 Reiniciar para nuevos clientes
+                  </button>
+                  <p className="hint center" style={{ margin: "4px 0 0" }}>
+                    Archiva esta cuenta y abre la misma mesa limpia, con QR nuevo.
+                  </p>
+                </div>
+              )}
+              <div className="btnrow">
+                <button className="btn danger-ghost small block" disabled={busy} onClick={deleteMesa}>
+                  🗑 Borrar mesa
+                </button>
+              </div>
             </div>
           </div>
 

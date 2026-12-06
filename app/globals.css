@@ -273,8 +273,12 @@ footer code { background: var(--primary-soft); padding: 2px 6px; border-radius: 
 
 .mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
 .mesas-grid.dim { opacity: 0.65; }
-.mesa-card { text-decoration: none; color: inherit; display: block; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+.mesa-card { position: relative; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
 .mesa-card:hover { transform: translateY(-2px); border-color: var(--gift); }
+.mesa-link { display: block; color: inherit; text-decoration: none; }
+.mesa-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.mesa-del { position: absolute; bottom: 10px; right: 10px; z-index: 2; }
+.mesa-card .mesa-meta { padding-right: 44px; }
 .mesa-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 .section-title { font-size: 14px; color: var(--muted); margin: 26px 0 0; font-weight: 700; }
 
