@@ -1,0 +1,142 @@
+import type { Bill, Contribution } from "./types";
+
+/**
+ * Almacén de datos.
+ * - Por defecto: en memoria (suficiente y robusto para el demo del hackatón).
+ * - Si DATABASE_URL está definida: Postgres (Supabase/Neon) con idempotencia
+ *   a nivel de base de datos (UNIQUE en transaction_id).
+ */
+
+const g = globalThis as unknown as { __lcfBills?: Map<string, Bill> };
+const mem: Map<string, Bill> = g.__lcfBills ?? (g.__lcfBills = new Map());
+
+const usePg = !!process.env.DATABASE_URL;
+let pool: any = null;
+
+async function pgPool() {
+  if (!pool) {
+    const { Pool } = await import("pg");
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+    });
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS bills (
+        id text PRIMARY KEY,
+        table_name text NOT NULL,
+        total numeric NOT NULL,
+        status text NOT NULL,
+        created_at bigint NOT NULL,
+        qr jsonb,
+        link jsonb
+      );
+      CREATE TABLE IF NOT EXISTS contributions (
+        id BIGSERIAL PRIMARY KEY,
+        bill_id text NOT NULL REFERENCES bills(id),
+        transaction_id text NOT NULL UNIQUE,
+        amount numeric NOT NULL,
+        source text NOT NULL,
+        payer_hint text,
+        paid_at bigint NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_contrib_bill ON contributions(bill_id);
+    `);
+  }
+  return pool;
+}
+
+export async function createBill(bill: Bill): Promise<void> {
+  if (usePg) {
+    const db = await pgPool();
+    await db.query(
+      "INSERT INTO bills (id, table_name, total, status, created_at, qr, link) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+      [bill.id, bill.table, bill.total, bill.status, bill.createdAt, JSON.stringify(bill.qr), JSON.stringify(bill.link)]
+    );
+    return;
+  }
+  mem.set(bill.id, bill);
+}
+
+export async function saveBill(bill: Bill): Promise<void> {
+  if (usePg) {
+    const db = await pgPool();
+    await db.query(
+      "UPDATE bills SET status=$2, qr=$3, link=$4 WHERE id=$1",
+      [bill.id, bill.status, JSON.stringify(bill.qr), JSON.stringify(bill.link)]
+    );
+    return;
+  }
+  mem.set(bill.id, bill);
+}
+
+export async function getBill(id: string): Promise<Bill | null> {
+  if (usePg) {
+    const db = await pgPool();
+    const r = await db.query("SELECT * FROM bills WHERE id=$1", [id]);
+    if (!r.rowCount) return null;
+    const row = r.rows[0];
+    const contribs = await db.query(
+      "SELECT * FROM contributions WHERE bill_id=$1 ORDER BY paid_at ASC, id ASC",
+      [id]
+    );
+    return {
+      id: row.id,
+      table: row.table_name,
+      total: Number(row.total),
+      status: row.status,
+      createdAt: Number(row.created_at),
+      qr: row.qr ?? null,
+      link: row.link ?? null,
+      contributions: contribs.rows.map((c: any) => ({
+        transactionId: c.transaction_id,
+        amount: Number(c.amount),
+        source: c.source,
+        payerHint: c.payer_hint ?? undefined,
+        date: Number(c.paid_at),
+      })),
+    };
+  }
+  return mem.get(id) ?? null;
+}
+
+export async function listBills(): Promise<Bill[]> {
+  if (usePg) {
+    const db = await pgPool();
+    const r = await db.query("SELECT id FROM bills ORDER BY created_at DESC LIMIT 50");
+    const bills = await Promise.all(r.rows.map((x: any) => getBill(x.id)));
+    return bills.filter((b): b is Bill => !!b);
+  }
+  return [...mem.values()].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/**
+ * Idempotencia: devuelve true solo si el transactionId era NUEVO.
+ * Un webhook repetido (misma transacción) devuelve false y no suma doble.
+ */
+export async function addContribution(billId: string, c: Contribution): Promise<boolean> {
+  if (usePg) {
+    const db = await pgPool();
+    const r = await db.query(
+      `INSERT INTO contributions (bill_id, transaction_id, amount, source, payer_hint, paid_at)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (transaction_id) DO NOTHING`,
+      [billId, c.transactionId, c.amount, c.source, c.payerHint ?? null, c.date]
+    );
+    return r.rowCount > 0;
+  }
+  const bill = mem.get(billId);
+  if (!bill) return false;
+  if (bill.contributions.some((x) => x.transactionId === c.transactionId)) return false;
+  bill.contributions.push(c);
+  return true;
+}
+
+export async function findBillByQrId(qrId: string): Promise<Bill | null> {
+  const all = await listBills();
+  return all.find((b) => b.qr?.qrId === qrId) ?? null;
+}
+
+export async function findBillByLinkId(linkId: string): Promise<Bill | null> {
+  const all = await listBills();
+  return all.find((b) => b.link?.linkId === linkId) ?? null;
+}

@@ -1,0 +1,23 @@
+import type { Bill } from "./types";
+
+export function raised(b: Bill): number {
+  return +b.contributions.reduce((s, c) => s + c.amount, 0).toFixed(2);
+}
+
+export function remaining(b: Bill): number {
+  return Math.max(0, +(b.total - raised(b)).toFixed(2));
+}
+
+export function pct(b: Bill): number {
+  if (b.total <= 0) return 100;
+  return Math.min(100, Math.round((raised(b) / b.total) * 100));
+}
+
+export function qrExpired(b: Bill): boolean {
+  return !!b.qr && Math.floor(Date.now() / 1000) > b.qr.expiresAt;
+}
+
+export function maskClabe(clabe?: string): string | undefined {
+  if (!clabe) return undefined;
+  return "banco ****" + String(clabe).slice(-4);
+}
