@@ -409,7 +409,7 @@ a { color: var(--primary-ink); }
 .new-mesa input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .new-mesa .btn { width: auto; flex: none; }
 
-.mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; gap: 16px; margin-top: 20px; align-items: stretch; }
+.mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; gap: 30px 28px; margin-top: 20px; align-items: stretch; }
 /* Dentro del grid las tarjetas van pegadas: el margin-top de .card+.card
    (para tarjetas apiladas fuera del grid) las desplazaba y desalineaba. */
 .mesas-grid > .card + .card { margin-top: 0; }
