@@ -1,5 +1,10 @@
 import type { Bill } from "./types";
 
+/** Monta monetario en pesos mexicanos: $1,234.5 */
+export function money(n: number): string {
+  return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+}
+
 export function raised(b: Bill): number {
   return +b.contributions.reduce((s, c) => s + c.amount, 0).toFixed(2);
 }

@@ -5,12 +5,18 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import ThemeToggle from "@/components/theme-toggle";
-import { pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
+import {
+  AlertIcon,
+  BellIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  CreditCardIcon,
+  HelpIcon,
+  ReceiptIcon,
+  UtensilsIcon,
+} from "@/components/icons";
+import { money, pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
 import type { Bill, MesaItem } from "@/lib/types";
-
-function money(n: number) {
-  return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
-}
 
 export default function MesaPage() {
   const params = useParams<{ id: string }>();
@@ -41,10 +47,18 @@ export default function MesaPage() {
       }
     }
     load();
-    const t = setInterval(load, 2000);
+    // Pausa el refresco con la pestaña oculta y sincroniza al volver.
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 2000);
+    const onVis = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       stop = true;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, [id]);
 
@@ -65,25 +79,25 @@ export default function MesaPage() {
 
   if (notFound) {
     return (
-      <div className="wrap">
+      <main className="wrap">
         <div className="card" style={{ maxWidth: 460, margin: "40px auto" }}>
           <div className="body center">
-            <div style={{ fontSize: 40 }}>🤔</div>
+            <HelpIcon size={40} style={{ color: "var(--muted)" }} />
             <p>Cuenta no encontrada. Pide al mesero la liga de tu mesa.</p>
             <Link href="/" className="btn ghost">
               Ir al inicio
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!bill) {
     return (
-      <div className="wrap center" style={{ paddingTop: 60 }}>
+      <main className="wrap center" style={{ paddingTop: 60 }}>
         <p>Cargando la cuenta…</p>
-      </div>
+      </main>
     );
   }
 
@@ -110,10 +124,12 @@ export default function MesaPage() {
     (bill.people ?? []).find((p) => p.name.trim() === name)?.amount ?? 0;
 
   return (
-    <div className="wrap" style={{ maxWidth: 680 }}>
+    <main className="wrap" style={{ maxWidth: 680 }}>
       <header className="top">
         <div className="brand">
-          <div className="logo">🧾</div>
+          <div className="logo">
+            <ReceiptIcon size={24} />
+          </div>
           <div>
             <h1>La Cuenta Por Favor</h1>
             <p>Mesa {bill.table} · cuenta compartida</p>
@@ -127,11 +143,17 @@ export default function MesaPage() {
         </div>
       </header>
 
-      {err && <div className="notice err">⚠️ {err}</div>}
+      {err && (
+        <div className="notice err">
+          <AlertIcon size={16} /> {err}
+        </div>
+      )}
 
       {bill.status === "paid" && (
         <div className="ticket">
-          <div className="big">🎉</div>
+          <div className="big">
+            <CheckCircleIcon size={44} />
+          </div>
           <h4>¡Cuenta saldada!</h4>
           <div className="det">
             {money(rRaised)} de {money(bill.total)} · {bill.contributions.length} aportaciones
@@ -168,7 +190,7 @@ export default function MesaPage() {
           return (
             <div className="guest-block" key={name}>
               <div className="guest-name">
-                <span>{name === "Mesa" ? "🍽️ Para la mesa" : name}</span>
+                <span>{name === "Mesa" ? <><UtensilsIcon size={15} /> Para la mesa</> : name}</span>
                 {name !== "Mesa" && (
                   <span className="g-account">su cuenta: {money(account)}</span>
                 )}
@@ -251,7 +273,7 @@ export default function MesaPage() {
               </>
             ) : (
               <div className="countdown expired">
-                ⌛ QR expirado — pídele al mesero que lo reabra
+                <ClockIcon size={14} /> QR expirado — pídele al mesero que lo reabra
               </div>
             )}
 
@@ -292,14 +314,14 @@ export default function MesaPage() {
                     </button>
                   </div>
                   <div className="notice warn" style={{ margin: "12px 0 0", textAlign: "left" }}>
-                    🧑‍🍳 <b>Para el mesero:</b> el que vaya a pagar con tarjeta que pague al último,
+                    <b>Para el mesero:</b> el que vaya a pagar con tarjeta que pague al último,
                     puesto que no acepta poner el monto manualmente.
                   </div>
                 </div>
               ) : null}
               {rRemaining > 0 && (
                 <button className="btn gift" disabled={busy} onClick={genLink}>
-                  💳 {bill.link ? "Actualizar mi link por el saldo" : "Pagar mi parte con tarjeta"}
+                  <CreditCardIcon size={16} /> {bill.link ? "Actualizar mi link por el saldo" : "Pagar mi parte con tarjeta"}
                 </button>
               )}
             </div>
@@ -309,7 +331,9 @@ export default function MesaPage() {
 
       <div className="card">
         <div className="head">
-          <h2>🔔 Aportaciones</h2>
+          <h2>
+            <BellIcon size={17} /> Aportaciones
+          </h2>
         </div>
         <div className="body" aria-live="polite">
           {bill.contributions.length === 0 ? (
@@ -336,6 +360,6 @@ export default function MesaPage() {
       <footer>
         Cada aportación es una transacción CoDi real con <code>transactionId</code> único.
       </footer>
-    </div>
+    </main>
   );
 }

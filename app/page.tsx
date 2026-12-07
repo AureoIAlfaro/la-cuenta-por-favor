@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ThemeToggle from "@/components/theme-toggle";
+import { ChefHatIcon, ReceiptIcon } from "@/components/icons";
 
 // Banderín de papel picado (determinístico, se renderiza en servidor).
 const FLAG_COLORS = ["#e4007c", "#ffb703", "#2bb673", "#ff6b35", "#9b5de5"];
@@ -83,10 +84,12 @@ export default function Home() {
   return (
     <div>
       <Bunting />
-      <div className="wrap">
+      <main className="wrap">
         <header className="top">
           <div className="brand">
-            <div className="logo">🧾</div>
+            <div className="logo">
+              <ReceiptIcon size={24} />
+            </div>
             <div>
               <h1>La Cuenta Por Favor</h1>
               <p>Divide la cuenta de tu mesa con un solo QR CoDi</p>
@@ -94,9 +97,7 @@ export default function Home() {
           </div>
           <div className="header-actions">
             <ThemeToggle />
-            <span className="badge demo">
-              <span className="dot" /> Hackatón México · API de Pey
-            </span>
+            <span className="badge demo">Hackatón México · API de Pey</span>
           </div>
         </header>
 
@@ -109,7 +110,7 @@ export default function Home() {
             </p>
             <div className="hero-ctas">
               <Link href="/caja" className="btn gift">
-                👨‍🍳 Abrir la vista de caja
+                <ChefHatIcon size={18} /> Abrir la vista de caja
               </Link>
             </div>
             <p className="hero-note">
@@ -155,7 +156,7 @@ export default function Home() {
           Cada aportación es una transacción real con <code>transactionId</code> único: un webhook
           repetido nunca suma doble.
         </footer>
-      </div>
+      </main>
     </div>
   );
 }

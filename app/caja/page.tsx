@@ -4,12 +4,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
-import { pct, raised } from "@/lib/bill-utils";
+import {
+  AlertIcon,
+  ClockIcon,
+  PlusIcon,
+  ReceiptIcon,
+  TrashIcon,
+  UsersIcon,
+  UtensilsIcon,
+} from "@/components/icons";
+import { money, pct, raised } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
-function money(n: number) {
-  return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
-}
 function statusBadge(bill: Bill) {
   if (bill.status === "paid") return <span className="badge paid">Saldada ✓</span>;
   if (bill.status === "closed") return <span className="badge closed">Cerrada</span>;
@@ -45,8 +51,18 @@ export default function MesasPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 4000);
-    return () => clearInterval(t);
+    // Pausa el refresco con la pestaña oculta y sincroniza al volver.
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 4000);
+    const onVis = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [load]);
 
   async function createMesa(e: React.FormEvent) {
@@ -86,10 +102,12 @@ export default function MesasPage() {
   }
 
   return (
-    <div className="wrap">
+    <main className="wrap">
       <header className="top">
         <div className="brand">
-          <div className="logo">🧾</div>
+          <div className="logo">
+            <ReceiptIcon size={24} />
+          </div>
           <div>
             <h1>La Cuenta Por Favor — Caja</h1>
             <p>Tus mesas del servicio: abre una, anota lo que consumió cada quien y cobra con CoDi</p>
@@ -103,7 +121,11 @@ export default function MesasPage() {
         </div>
       </header>
 
-      {err && <div className="notice err">⚠️ {err}</div>}
+      {err && (
+        <div className="notice err">
+          <AlertIcon size={16} /> {err}
+        </div>
+      )}
       {notice && <div className="notice warn">{notice}</div>}
 
       <form className="card new-mesa" onSubmit={createMesa}>
@@ -117,7 +139,7 @@ export default function MesasPage() {
             required
           />
           <button className="btn gift" disabled={busy || !name.trim()} type="submit">
-            {busy ? "Abriendo…" : "＋ Abrir mesa"}
+            {busy ? "Abriendo…" : <><PlusIcon size={16} /> Abrir mesa</>}
           </button>
         </div>
       </form>
@@ -128,7 +150,7 @@ export default function MesasPage() {
         </div>
       ) : activas.length === 0 && cerradas.length === 0 ? (
         <div className="empty" style={{ paddingTop: 40 }}>
-          Aún no hay mesas. Abre la primera 👆
+          Aún no hay mesas. Abre la primera
         </div>
       ) : (
         <>
@@ -140,7 +162,9 @@ export default function MesasPage() {
                 <div className="card mesa-card" key={b.id}>
                   <Link href={`/caja/${b.id}`} className="mesa-link" aria-label={`Abrir ${b.table}`}>
                     <div className="head">
-                      <h2>🪑 {b.table}</h2>
+                      <h2>
+                        <UtensilsIcon size={16} /> {b.table}
+                      </h2>
                       {statusBadge(b)}
                     </div>
                     <div className="body">
@@ -155,10 +179,15 @@ export default function MesasPage() {
                       </div>
                       <div className="mesa-meta">
                         <span>
-                          👥 {b.people.length} {b.people.length === 1 ? "comensal" : "comensales"}
+                          <UsersIcon size={14} /> {b.people.length}{" "}
+                          {b.people.length === 1 ? "comensal" : "comensales"}
                         </span>
-                        <span>🧾 {b.contributions.length} pagos</span>
-                        <span>🕐 {timeAgo(b.createdAt)}</span>
+                        <span>
+                          <ReceiptIcon size={14} /> {b.contributions.length} pagos
+                        </span>
+                        <span>
+                          <ClockIcon size={14} /> {timeAgo(b.createdAt)}
+                        </span>
                       </div>
                     </div>
                   </Link>
@@ -168,7 +197,7 @@ export default function MesasPage() {
                     aria-label={`Borrar ${b.table}`}
                     onClick={() => delMesa(b)}
                   >
-                    🗑
+                    <TrashIcon size={15} />
                   </button>
                 </div>
               );
@@ -183,7 +212,9 @@ export default function MesasPage() {
                   <div className="card mesa-card" key={b.id}>
                     <Link href={`/caja/${b.id}`} className="mesa-link" aria-label={`Abrir ${b.table}`}>
                       <div className="head">
-                        <h2>🪑 {b.table}</h2>
+                        <h2>
+                          <UtensilsIcon size={16} /> {b.table}
+                        </h2>
                         {statusBadge(b)}
                       </div>
                       <div className="body">
@@ -199,7 +230,7 @@ export default function MesasPage() {
                       aria-label={`Borrar ${b.table}`}
                       onClick={() => delMesa(b)}
                     >
-                      🗑
+                      <TrashIcon size={15} />
                     </button>
                   </div>
                 ))}
@@ -213,6 +244,6 @@ export default function MesasPage() {
         Cada mesa tiene su QR CoDi abierto y su link de tarjeta. Las aportaciones llegan por webhook en
         vivo con idempotencia por <code>transactionId</code>.
       </footer>
-    </div>
+    </main>
   );
 }

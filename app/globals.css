@@ -129,7 +129,6 @@ a { color: var(--primary-ink); }
   border: 1.5px solid transparent;
 }
 .badge.demo { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); transform: rotate(-1deg); }
-.badge.demo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: pulse 1.4s infinite; }
 .badge.open { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
 .badge.paid { background: var(--success-soft); color: var(--success-ink); border-color: var(--success); transform: rotate(-1.5deg); }
 .badge.closed { background: var(--neutral-soft); color: var(--neutral-ink); border-color: var(--neutral-line); }
@@ -285,7 +284,7 @@ a { color: var(--primary-ink); }
 .btn.primary:not(:disabled):hover { background: var(--gift-ink); transform: translateY(-1px); }
 .btn.gift { background: var(--primary); color: #fff; box-shadow: 0 8px 20px rgba(214, 36, 110, 0.3); }
 .btn.gift:not(:disabled):hover { background: var(--primary-ink); transform: translateY(-1px); }
-.btn.success { background: var(--success); color: #06301c; }
+.btn.success { background: var(--gift); color: #fff; }
 .btn.success:not(:disabled):hover { filter: brightness(1.08); }
 .btn.ghost { background: transparent; border: 1.5px solid var(--line); color: var(--ink); }
 .btn.ghost:not(:disabled):hover { border-color: var(--primary); color: var(--primary-ink); }
@@ -375,6 +374,8 @@ a { color: var(--primary-ink); }
 .notice.err { background: var(--danger-soft); color: var(--danger-ink); border-color: var(--danger-line); }
 .notice.ok { background: var(--success-soft); color: var(--success-ink); border-color: var(--success-line); }
 .notice.info { background: var(--gift-soft); color: var(--gift-ink); border-color: var(--line); }
+.notice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.notice svg { flex: none; }
 
 /* ---------- ticket de éxito ---------- */
 .ticket {
@@ -485,6 +486,8 @@ a { color: var(--primary-ink); }
   font-family: var(--font-inter, sans-serif); font-size: 12px; font-weight: 600;
   color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+.guest-name > span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+.guest-name > span:first-child svg { flex: none; align-self: center; }
 .os-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .os-table th {
   text-align: left; font-size: 11px; font-weight: 700; color: var(--muted);

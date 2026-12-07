@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MoonIcon, SunIcon } from "@/components/icons";
 
 /**
  * Interruptor de tema claro/oscuro.
  * Persiste en localStorage; los valores iniciales los aplica un script inline
  * en app/layout.tsx (evita el flash de tema incorrecto al cargar).
+ * Muestra el ícono del modo actual: sol (claro) / luna (oscuro).
  */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -36,7 +38,7 @@ export default function ThemeToggle() {
       aria-pressed={mounted && theme === "dark"}
       style={mounted ? undefined : { visibility: "hidden" }}
     >
-      <span aria-hidden="true">{theme === "dark" ? "☀️" : "🌙"}</span>
+      {theme === "dark" ? <SunIcon size={20} /> : <MoonIcon size={20} />}
     </button>
   );
 }

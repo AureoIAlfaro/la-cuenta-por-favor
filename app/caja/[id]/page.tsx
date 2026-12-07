@@ -4,12 +4,27 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
-import { itemsSum, pct, peopleSum, qrExpired, raised, remaining } from "@/lib/bill-utils";
+import {
+  AlertIcon,
+  BanknoteIcon,
+  BellIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  CreditCardIcon,
+  HelpIcon,
+  PlusIcon,
+  ReceiptIcon,
+  RefreshIcon,
+  SaveIcon,
+  SmartphoneIcon,
+  TrashIcon,
+  UsersIcon,
+  UtensilsIcon,
+  XIcon,
+} from "@/components/icons";
+import { itemsSum, money, pct, peopleSum, qrExpired, raised, remaining } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
-function money(n: number) {
-  return "$" + n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
-}
 function mmss(s: number) {
   const m = Math.floor(s / 60);
   const ss = s % 60;
@@ -101,8 +116,18 @@ export default function MesaDetallePage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 2500);
-    return () => clearInterval(t);
+    // Pausa el refresco con la pestaña oculta y sincroniza al volver.
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 2500);
+    const onVis = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [load]);
 
   const editable = !!server && server.bill.status === "open";
@@ -246,25 +271,25 @@ export default function MesaDetallePage() {
 
   if (notFound) {
     return (
-      <div className="wrap">
+      <main className="wrap">
         <div className="card" style={{ maxWidth: 460, margin: "40px auto" }}>
           <div className="body center">
-            <div style={{ fontSize: 40 }}>🤔</div>
+            <HelpIcon size={40} style={{ color: "var(--muted)" }} />
             <p>Mesa no encontrada.</p>
             <Link href="/caja" className="btn ghost">
               Ir a mis mesas
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!server) {
     return (
-      <div className="wrap center" style={{ paddingTop: 60 }}>
+      <main className="wrap center" style={{ paddingTop: 60 }}>
         <p>Cargando la mesa…</p>
-      </div>
+      </main>
     );
   }
 
@@ -276,10 +301,12 @@ export default function MesaDetallePage() {
   const names = people.map((p) => p.name.trim()).filter(Boolean);
 
   return (
-    <div className="wrap">
+    <main className="wrap">
       <header className="top">
         <div className="brand">
-          <div className="logo">🧾</div>
+          <div className="logo">
+            <ReceiptIcon size={24} />
+          </div>
           <div>
             <h1>Mesa {bill.table}</h1>
             <p>Anota quién consumió cuánto, genera el QR y vigila los pagos</p>
@@ -293,10 +320,14 @@ export default function MesaDetallePage() {
         </div>
       </header>
 
-      {err && <div className="notice err">⚠️ {err}</div>}
+      {err && (
+        <div className="notice err">
+          <AlertIcon size={16} /> {err}
+        </div>
+      )}
       {savedFlash && (
         <div className="notice ok" role="status" aria-live="polite">
-          💾 Guardado — la cuenta quedó en {money(localTotal)}.
+          <SaveIcon size={16} /> Guardado — la cuenta quedó en {money(localTotal)}.
         </div>
       )}
 
@@ -305,7 +336,9 @@ export default function MesaDetallePage() {
           {/* ---- Comensales ---- */}
           <div className="card">
             <div className="head">
-              <h2>👥 ¿Quién consumió qué?</h2>
+              <h2>
+                <UsersIcon size={17} /> ¿Quién consumió qué?
+              </h2>
               {statusBadge(bill)}
             </div>
             <div className="body">
@@ -349,7 +382,7 @@ export default function MesaDetallePage() {
                       setPeople(people.filter((x) => x.key !== p.key));
                     }}
                   >
-                    ✕
+                    <XIcon size={14} />
                   </button>
                 </div>
               ))}
@@ -361,7 +394,7 @@ export default function MesaDetallePage() {
                     style={{ marginTop: 10 }}
                     onClick={() => setPeople([...people, { key: nextKey(), name: "", amount: "" }])}
                   >
-                    ＋ Agregar comensal
+                    <PlusIcon size={15} /> Agregar comensal
                   </button>
                   <div className="editor-total">
                     <span>Total de la cuenta</span>
@@ -371,7 +404,7 @@ export default function MesaDetallePage() {
               )}
               <div className="btnrow">
                 <button className="btn gift" disabled={!editable || saving || !dirty} onClick={save}>
-                  {saving ? "Guardando…" : dirty ? "💾 Guardar cuenta" : "Guardado ✓"}
+                  {saving ? "Guardando…" : dirty ? <><SaveIcon size={15} /> Guardar cuenta</> : "Guardado ✓"}
                 </button>
               </div>
             </div>
@@ -380,7 +413,9 @@ export default function MesaDetallePage() {
           {/* ---- Pedidos ---- */}
           <div className="card">
             <div className="head">
-              <h2>🍽️ Pedidos de la mesa</h2>
+              <h2>
+                <UtensilsIcon size={17} /> Pedidos de la mesa
+              </h2>
               <span className="badge closed">opcional</span>
             </div>
             <div className="body">
@@ -433,7 +468,7 @@ export default function MesaDetallePage() {
                       disabled={!editable}
                       onClick={() => removeItem(it.key)}
                     >
-                      ✕
+                      <XIcon size={14} />
                     </button>
                   </div>
                 </div>
@@ -445,7 +480,7 @@ export default function MesaDetallePage() {
                   style={{ marginTop: 10 }}
                   onClick={() => setItems([...items, { key: nextKey(), name: "", price: "", person: "", appliedTo: "", appliedAmount: 0 }])}
                 >
-                  ＋ Agregar ítem
+                  <PlusIcon size={15} /> Agregar ítem
                 </button>
               )}
               {items.length > 0 && (
@@ -462,7 +497,9 @@ export default function MesaDetallePage() {
           {/* ---- Cobro ---- */}
           <div className="card">
             <div className="head">
-              <h2>💰 Cobro</h2>
+              <h2>
+                <BanknoteIcon size={17} /> Cobro
+              </h2>
             </div>
             <div className="body">
               <div className="prog-label">
@@ -477,7 +514,7 @@ export default function MesaDetallePage() {
 
               {bill.status === "paid" && (
                 <div className="notice ok" style={{ marginTop: 14 }}>
-                  ✅ Cuenta saldada: {money(server.raised)} de {money(bill.total)}.
+                  <CheckCircleIcon size={16} /> Cuenta saldada: {money(server.raised)} de {money(bill.total)}.
                 </div>
               )}
               {bill.status === "closed" && (
@@ -496,20 +533,24 @@ export default function MesaDetallePage() {
                         <div className="ph">QR sin imagen</div>
                       )}
                     </div>
-                    <div className="countdown">⏳ QR válido {mmss(leftSec)}</div>
+                    <div className="countdown">
+                      <ClockIcon size={14} /> QR válido {mmss(leftSec)}
+                    </div>
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>
                       QR abierto: cada comensal escribe lo que aporta. Admite N pagos.
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="countdown expired">⌛ QR expirado</div>
+                    <div className="countdown expired">
+                      <ClockIcon size={14} /> QR expirado
+                    </div>
                     <button
                       className="btn ghost small"
                       disabled={busy || bill.status === "closed"}
                       onClick={() => act("qr")}
                     >
-                      🔄 Reabrir QR
+                      <RefreshIcon size={15} /> Reabrir QR
                     </button>
                   </>
                 )}
@@ -532,10 +573,10 @@ export default function MesaDetallePage() {
                   disabled={busy || bill.total <= 0 || bill.status === "closed"}
                   onClick={() => act("link")}
                 >
-                  {bill.link ? "🔄 Link por saldo" : "💳 Link tarjeta"}
+                  {bill.link ? <><RefreshIcon size={15} /> Link por saldo</> : <><CreditCardIcon size={15} /> Link tarjeta</>}
                 </button>
                 <Link href={`/mesa/${bill.id}`} className="btn primary">
-                  📱 Vista cliente
+                  <SmartphoneIcon size={15} /> Vista cliente
                 </Link>
               </div>
               {bill.status === "open" && bill.total > 0 && server.pct >= 100 && (
@@ -548,7 +589,7 @@ export default function MesaDetallePage() {
               {(bill.status === "paid" || bill.status === "closed") && (
                 <div className="btnrow">
                   <button className="btn success" disabled={busy} onClick={resetMesa}>
-                    🔄 Reiniciar para nuevos clientes
+                    <RefreshIcon size={15} /> Reiniciar para nuevos clientes
                   </button>
                   <p className="hint center" style={{ margin: "4px 0 0" }}>
                     Archiva esta cuenta y abre la misma mesa limpia, con QR nuevo.
@@ -557,7 +598,7 @@ export default function MesaDetallePage() {
               )}
               <div className="btnrow">
                 <button className="btn danger-ghost small block" disabled={busy} onClick={deleteMesa}>
-                  🗑 Borrar mesa
+                  <TrashIcon size={15} /> Borrar mesa
                 </button>
               </div>
             </div>
@@ -566,7 +607,9 @@ export default function MesaDetallePage() {
           {/* ---- Aportaciones ---- */}
           <div className="card">
             <div className="head">
-              <h2>🔔 Aportaciones en vivo</h2>
+              <h2>
+                <BellIcon size={17} /> Aportaciones en vivo
+              </h2>
             </div>
             <div className="body" aria-live="polite">
               {bill.contributions.length === 0 ? (
@@ -599,6 +642,6 @@ export default function MesaDetallePage() {
       <footer>
         Mesa {bill.table} · el QR y el link cobran directo a la CLABE del restaurante vía Pey.
       </footer>
-    </div>
+    </main>
   );
 }
