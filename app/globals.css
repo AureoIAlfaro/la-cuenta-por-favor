@@ -409,7 +409,10 @@ a { color: var(--primary-ink); }
 .new-mesa input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .new-mesa .btn { width: auto; flex: none; }
 
-.mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; gap: 16px; margin-top: 20px; }
+.mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; gap: 16px; margin-top: 20px; align-items: stretch; }
+/* Dentro del grid las tarjetas van pegadas: el margin-top de .card+.card
+   (para tarjetas apiladas fuera del grid) las desplazaba y desalineaba. */
+.mesas-grid > .card + .card { margin-top: 0; }
 .mesas-grid.dim { opacity: 0.65; }
 .mesa-card {
   --fc: var(--line-dash);
@@ -427,10 +430,15 @@ a { color: var(--primary-ink); }
 .frame-2 { --fc: #5aa424; }
 .frame-3 { --fc: #8e4fbf; }
 .frame-4 { --fc: #00a8cc; }
-.frame-corner { position: absolute; z-index: 1; color: var(--fc); line-height: 0; pointer-events: none; }
-.frame-corner.tl { top: 8px; left: 8px; }
-.frame-corner.tr { top: 8px; right: 8px; }
-.frame-corner.bl { bottom: 8px; left: 8px; }
+/* Florituras centradas sobre la esquina del marco (como en papel picado),
+   con fondo del color de la tarjeta para que no encimen texto ni iconos. */
+.frame-corner {
+  position: absolute; z-index: 3; color: var(--fc); line-height: 0; pointer-events: none;
+  background: var(--card); border-radius: 50%; padding: 3px;
+}
+.frame-corner.tl { top: -12px; left: -12px; }
+.frame-corner.tr { top: -12px; right: -12px; }
+.frame-corner.bl { bottom: -12px; left: -12px; }
 .mesa-card:hover { transform: translateY(-2px); border-color: var(--fc); }
 .mesa-link { flex: 1; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
 .mesa-link .body { flex: 1; }
