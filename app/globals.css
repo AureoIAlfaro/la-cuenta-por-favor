@@ -439,7 +439,7 @@ a { color: var(--primary-ink); }
 .frame-corner.tl { top: -12px; left: -12px; }
 .frame-corner.tr { top: -12px; right: -12px; }
 .frame-corner.bl { bottom: -12px; left: -12px; }
-.mesa-card:hover { transform: translateY(-2px); border-color: var(--fc); }
+.mesas-grid .mesa-card:hover { transform: translateY(-2px); border-color: var(--fc); }
 .mesa-link { flex: 1; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
 .mesa-link .body { flex: 1; }
 .mesa-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
@@ -497,6 +497,8 @@ a { color: var(--primary-ink); }
   box-shadow: var(--shadow);
   padding: 22px 20px 20px;
 }
+/* Aire para la floritura de la esquina de la tarjeta siguiente. */
+.order-sheet + .card { margin-top: 22px; }
 .order-sheet::before {
   content: ""; position: absolute; inset: 6px; pointer-events: none;
   border: 1px dashed var(--line-dash); border-radius: 9px;

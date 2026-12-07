@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import ThemeToggle from "@/components/theme-toggle";
 import Bunting from "@/components/bunting";
+import PapelCorners from "@/components/papel-frame";
 import {
   AlertIcon,
   BellIcon,
@@ -332,7 +333,8 @@ export default function MesaPage() {
         )}
       </div>
 
-      <div className="card">
+      <div className="card mesa-card frame-4">
+        <PapelCorners />
         <div className="head">
           <h2>
             <BellIcon size={17} /> Aportaciones

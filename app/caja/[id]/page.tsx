@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
+import Bunting from "@/components/bunting";
+import PapelCorners from "@/components/papel-frame";
 import {
   AlertIcon,
   BanknoteIcon,
@@ -271,25 +273,31 @@ export default function MesaDetallePage() {
 
   if (notFound) {
     return (
-      <main className="wrap">
-        <div className="card" style={{ maxWidth: 460, margin: "40px auto" }}>
-          <div className="body center">
-            <HelpIcon size={40} style={{ color: "var(--muted)" }} />
-            <p>Mesa no encontrada.</p>
-            <Link href="/caja" className="btn ghost">
-              Ir a mis mesas
-            </Link>
+      <>
+        <Bunting />
+        <main className="wrap">
+          <div className="card" style={{ maxWidth: 460, margin: "40px auto" }}>
+            <div className="body center">
+              <HelpIcon size={40} style={{ color: "var(--muted)" }} />
+              <p>Mesa no encontrada.</p>
+              <Link href="/caja" className="btn ghost">
+                Ir a mis mesas
+              </Link>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </>
     );
   }
 
   if (!server) {
     return (
-      <main className="wrap center" style={{ paddingTop: 60 }}>
-        <p>Cargando la mesa…</p>
-      </main>
+      <>
+        <Bunting />
+        <main className="wrap center" style={{ paddingTop: 60 }}>
+          <p>Cargando la mesa…</p>
+        </main>
+      </>
     );
   }
 
@@ -301,7 +309,9 @@ export default function MesaDetallePage() {
   const names = people.map((p) => p.name.trim()).filter(Boolean);
 
   return (
-    <main className="wrap">
+    <>
+      <Bunting />
+      <main className="wrap">
       <header className="top">
         <div className="brand">
           <div className="logo">
@@ -334,7 +344,8 @@ export default function MesaDetallePage() {
       <div className="grid2">
         <div>
           {/* ---- Comensales ---- */}
-          <div className="card">
+          <div className="card mesa-card frame-0">
+            <PapelCorners />
             <div className="head">
               <h2>
                 <UsersIcon size={17} /> ¿Quién consumió qué?
@@ -411,7 +422,8 @@ export default function MesaDetallePage() {
           </div>
 
           {/* ---- Pedidos ---- */}
-          <div className="card">
+          <div className="card mesa-card frame-1">
+            <PapelCorners />
             <div className="head">
               <h2>
                 <UtensilsIcon size={17} /> Pedidos de la mesa
@@ -495,7 +507,8 @@ export default function MesaDetallePage() {
 
         <aside>
           {/* ---- Cobro ---- */}
-          <div className="card">
+          <div className="card mesa-card frame-2">
+            <PapelCorners />
             <div className="head">
               <h2>
                 <BanknoteIcon size={17} /> Cobro
@@ -605,7 +618,8 @@ export default function MesaDetallePage() {
           </div>
 
           {/* ---- Aportaciones ---- */}
-          <div className="card">
+          <div className="card mesa-card frame-3">
+            <PapelCorners />
             <div className="head">
               <h2>
                 <BellIcon size={17} /> Aportaciones en vivo
@@ -642,6 +656,7 @@ export default function MesaDetallePage() {
       <footer>
         Mesa {bill.table} · el QR y el link cobran directo a la CLABE del restaurante vía Pey.
       </footer>
-    </main>
+      </main>
+    </>
   );
 }
