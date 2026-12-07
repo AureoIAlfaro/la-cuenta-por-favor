@@ -148,10 +148,8 @@ a { color: var(--primary-ink); }
 .card .body { padding: 18px; }
 
 /* ---------- papel picado ---------- */
-.bunting { display: block; width: 100%; height: auto; margin: 0 0 -6px; }
-.bunting .flag { opacity: 0.92; }
-[data-theme="dark"] .bunting .flag { opacity: 0.8; }
-.bunting .string { stroke: var(--line-dash); stroke-width: 2; fill: none; }
+.bunting { display: block; width: 100%; margin: 0 0 -6px; }
+[data-theme="dark"] .bunting { opacity: 0.85; }
 
 /* ---------- hero ---------- */
 .hero2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 40px; align-items: center; padding: 44px 4px 30px; }
