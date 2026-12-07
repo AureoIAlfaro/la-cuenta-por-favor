@@ -409,12 +409,39 @@ a { color: var(--primary-ink); }
 .new-mesa input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .new-mesa .btn { width: auto; flex: none; }
 
-.mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+.mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; gap: 16px; margin-top: 20px; }
 .mesas-grid.dim { opacity: 0.65; }
-.mesa-card { position: relative; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
-.mesa-card:hover { transform: translateY(-2px); border-color: var(--primary); }
-.mesa-link { display: block; color: inherit; text-decoration: none; }
+.mesa-card {
+  --fc: var(--line-dash);
+  position: relative; display: flex; flex-direction: column;
+  border: 2px solid var(--fc);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+/* Marco punteado interior (estilo papel picado, horizontal). */
+.mesa-card::before {
+  content: ""; position: absolute; inset: 4px; border: 2px dotted var(--fc);
+  border-radius: calc(var(--radius) - 6px); opacity: 0.5; pointer-events: none;
+}
+.frame-0 { --fc: #d6246e; }
+.frame-1 { --fc: #f77f00; }
+.frame-2 { --fc: #5aa424; }
+.frame-3 { --fc: #8e4fbf; }
+.frame-4 { --fc: #00a8cc; }
+.frame-corner { position: absolute; z-index: 1; color: var(--fc); line-height: 0; pointer-events: none; }
+.frame-corner.tl { top: 8px; left: 8px; }
+.frame-corner.tr { top: 8px; right: 8px; }
+.frame-corner.bl { bottom: 8px; left: 8px; }
+.mesa-card:hover { transform: translateY(-2px); border-color: var(--fc); }
+.mesa-link { flex: 1; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.mesa-link .body { flex: 1; }
 .mesa-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+/* Tipografía uniforme dentro de las tarjetas. */
+.mesa-card .head h2 {
+  display: flex; align-items: center; gap: 7px; min-width: 0;
+  font-family: var(--font-display); font-size: 17px; letter-spacing: -0.01em;
+}
+.mesa-card .head h2 svg { flex: none; }
+.t-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .mesa-del {
   position: absolute; bottom: 10px; right: 10px; z-index: 2;
   background: var(--paper); border-color: var(--line-dash); color: var(--neutral-ink);
@@ -422,6 +449,7 @@ a { color: var(--primary-ink); }
 .mesa-del:hover:not(:disabled) { background: var(--danger-soft); }
 .mesa-card .mesa-meta { padding-right: 44px; }
 .mesa-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.mesa-meta svg { flex: none; }
 .section-title { font-size: 14px; color: var(--muted); margin: 26px 0 0; font-weight: 700; }
 
 /* ---------- editores ---------- */

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
+import Bunting from "@/components/bunting";
+import PapelCorners from "@/components/papel-frame";
 import {
   AlertIcon,
   ClockIcon,
@@ -102,7 +104,9 @@ export default function MesasPage() {
   }
 
   return (
-    <main className="wrap">
+    <>
+      <Bunting />
+      <main className="wrap">
       <header className="top">
         <div className="brand">
           <div className="logo">
@@ -155,15 +159,16 @@ export default function MesasPage() {
       ) : (
         <>
           <div className="mesas-grid">
-            {activas.map((b) => {
+            {activas.map((b, i) => {
               const rRaised = raised(b);
               const rPct = pct(b);
               return (
-                <div className="card mesa-card" key={b.id}>
+                <div className={"card mesa-card frame-" + (i % 5)} key={b.id}>
+                  <PapelCorners />
                   <Link href={`/caja/${b.id}`} className="mesa-link" aria-label={`Abrir ${b.table}`}>
                     <div className="head">
                       <h2>
-                        <UtensilsIcon size={16} /> {b.table}
+                        <UtensilsIcon size={16} /> <span className="t-name">{b.table}</span>
                       </h2>
                       {statusBadge(b)}
                     </div>
@@ -208,12 +213,13 @@ export default function MesasPage() {
             <>
               <h3 className="section-title">Cerradas</h3>
               <div className="mesas-grid dim">
-                {cerradas.map((b) => (
-                  <div className="card mesa-card" key={b.id}>
+                {cerradas.map((b, i) => (
+                  <div className={"card mesa-card frame-" + (i % 5)} key={b.id}>
+                    <PapelCorners />
                     <Link href={`/caja/${b.id}`} className="mesa-link" aria-label={`Abrir ${b.table}`}>
                       <div className="head">
                         <h2>
-                          <UtensilsIcon size={16} /> {b.table}
+                          <UtensilsIcon size={16} /> <span className="t-name">{b.table}</span>
                         </h2>
                         {statusBadge(b)}
                       </div>
@@ -244,6 +250,7 @@ export default function MesasPage() {
         Cada mesa tiene su QR CoDi abierto y su link de tarjeta. Las aportaciones llegan por webhook en
         vivo con idempotencia por <code>transactionId</code>.
       </footer>
-    </main>
+      </main>
+    </>
   );
 }

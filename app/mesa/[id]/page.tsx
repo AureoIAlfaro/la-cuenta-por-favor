@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import ThemeToggle from "@/components/theme-toggle";
+import Bunting from "@/components/bunting";
 import {
   AlertIcon,
   BellIcon,
@@ -124,7 +125,9 @@ export default function MesaPage() {
     (bill.people ?? []).find((p) => p.name.trim() === name)?.amount ?? 0;
 
   return (
-    <main className="wrap" style={{ maxWidth: 680 }}>
+    <>
+      <Bunting />
+      <main className="wrap" style={{ maxWidth: 680 }}>
       <header className="top">
         <div className="brand">
           <div className="logo">
@@ -360,6 +363,7 @@ export default function MesaPage() {
       <footer>
         Cada aportación es una transacción CoDi real con <code>transactionId</code> único.
       </footer>
-    </main>
+      </main>
+    </>
   );
 }
