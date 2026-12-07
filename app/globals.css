@@ -499,6 +499,13 @@ a { color: var(--primary-ink); }
 }
 /* Aire para la floritura de la esquina de la tarjeta siguiente. */
 .order-sheet + .card { margin-top: 22px; }
+/* Marco decorativo papel picado para la hoja del pedido (como las tarjetas). */
+.order-sheet.papel-sheet { border: 2px solid var(--fc, var(--line-dash)); }
+.order-sheet.papel-sheet::before {
+  inset: 4px; border: 2px dotted var(--fc, var(--line-dash));
+  border-radius: calc(var(--radius) - 6px); opacity: 0.5;
+}
+.order-sheet.papel-sheet .frame-corner { background: var(--paper); }
 .order-sheet::before {
   content: ""; position: absolute; inset: 6px; pointer-events: none;
   border: 1px dashed var(--line-dash); border-radius: 9px;

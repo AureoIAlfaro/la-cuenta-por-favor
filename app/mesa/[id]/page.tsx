@@ -168,7 +168,8 @@ export default function MesaPage() {
       )}
 
       {/* ---- formato de papel "Mi Pedido" ---- */}
-      <div className="order-sheet">
+      <div className="order-sheet papel-sheet frame-0">
+        <PapelCorners />
         <h2 className="os-title">Mi Pedido</h2>
         <div className="os-meta">
           Cliente: <b>Mesa {bill.table}</b> · {fecha}
