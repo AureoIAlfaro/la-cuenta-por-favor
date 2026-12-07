@@ -145,7 +145,7 @@ export default function MesasPage() {
                     </div>
                     <div className="body">
                       <div className="prog-label">
-                        <span className="raised">{money(rRaised)}</span>
+                        <span className={"raised" + (rRaised > 0 ? "" : " zero")}>{money(rRaised)}</span>
                         <span className="goal">
                           {b.total > 0 ? `de ${money(b.total)} · ${rPct}%` : "sin total aún"}
                         </span>

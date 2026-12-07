@@ -307,9 +307,15 @@ a { color: var(--primary-ink); }
 .field input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 
 /* ---------- progreso ---------- */
-.prog-label { display: flex; justify-content: space-between; font-size: 14px; margin: 10px 0 6px; font-variant-numeric: tabular-nums; }
-.prog-label .raised { font-weight: 800; color: var(--primary-ink); }
-.prog-label .goal { color: var(--muted); }
+.prog-label {
+  display: flex; justify-content: space-between; align-items: baseline;
+  flex-wrap: wrap; gap: 2px 12px;
+  font-size: 14px; margin: 10px 0 6px; font-variant-numeric: tabular-nums;
+}
+/* el dinero ya recaudado se lee como dinero: verde; en cero, neutro */
+.prog-label .raised { font-weight: 800; color: var(--success-ink); }
+.prog-label .raised.zero { color: var(--muted); font-weight: 700; }
+.prog-label .goal { color: var(--muted); white-space: nowrap; }
 .progress { background: var(--primary-soft); border-radius: 999px; height: 14px; overflow: hidden; }
 .progress .bar {
   height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--marigold));
@@ -410,7 +416,11 @@ a { color: var(--primary-ink); }
 .mesa-card:hover { transform: translateY(-2px); border-color: var(--primary); }
 .mesa-link { display: block; color: inherit; text-decoration: none; }
 .mesa-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
-.mesa-del { position: absolute; bottom: 10px; right: 10px; z-index: 2; }
+.mesa-del {
+  position: absolute; bottom: 10px; right: 10px; z-index: 2;
+  background: var(--paper); border-color: var(--line-dash); color: var(--neutral-ink);
+}
+.mesa-del:hover:not(:disabled) { background: var(--danger-soft); }
 .mesa-card .mesa-meta { padding-right: 44px; }
 .mesa-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 .section-title { font-size: 14px; color: var(--muted); margin: 26px 0 0; font-weight: 700; }

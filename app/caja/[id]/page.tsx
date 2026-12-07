@@ -466,7 +466,7 @@ export default function MesaDetallePage() {
             </div>
             <div className="body">
               <div className="prog-label">
-                <span className="raised">{money(server.raised)} recibidos</span>
+                <span className={"raised" + (server.raised > 0 ? "" : " zero")}>{money(server.raised)} recibidos</span>
                 <span className="goal">
                   {bill.total > 0 ? `faltan ${money(server.remaining)} · ${server.pct}%` : "guarda la cuenta para fijar el total"}
                 </span>

@@ -151,7 +151,7 @@ export default function MesaPage() {
 
         <div style={{ marginTop: 16 }}>
           <div className="prog-label">
-            <span className="raised">{money(rRaised)} aportados</span>
+            <span className={"raised" + (rRaised > 0 ? "" : " zero")}>{money(rRaised)} aportados</span>
             <span className="goal">
               {bill.total > 0 ? `faltan ${money(rRemaining)} · ${rPct}%` : "esperando el total de la mesa"}
             </span>
