@@ -5,7 +5,7 @@ import type { Bill } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const QR_TTL = 900; // 15 minutos; el QR abierto admite N pagos hasta expirar
+const QR_TTL = 3600; // 1 hora; el QR abierto admite N pagos hasta expirar
 
 /** Listado para el tablero "Mis mesas". */
 export async function GET() {

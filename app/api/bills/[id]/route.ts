@@ -6,7 +6,7 @@ import type { Bill, MesaItem, MesaPerson } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const QR_TTL = 900;
+const QR_TTL = 3600;
 
 type Ctx = { params: Promise<{ id: string }> };
 
