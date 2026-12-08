@@ -11,6 +11,7 @@ import {
   BanknoteIcon,
   BellIcon,
   CheckCircleIcon,
+  CheckIcon,
   ClockIcon,
   CreditCardIcon,
   HelpIcon,
@@ -33,7 +34,7 @@ function mmss(s: number) {
   return `${m}:${String(ss).padStart(2, "0")}`;
 }
 function statusBadge(bill: Bill) {
-  if (bill.status === "paid") return <span className="badge paid">Saldada ✓</span>;
+  if (bill.status === "paid") return <span className="badge paid">Saldada <CheckIcon size={12} /></span>;
   if (bill.status === "closed") return <span className="badge closed">Cerrada</span>;
   return <span className="badge open">Abierta</span>;
 }
@@ -415,7 +416,7 @@ export default function MesaDetallePage() {
               )}
               <div className="btnrow">
                 <button className="btn gift" disabled={!editable || saving || !dirty} onClick={save}>
-                  {saving ? "Guardando…" : dirty ? <><SaveIcon size={15} /> Guardar cuenta</> : "Guardado ✓"}
+                  {saving ? "Guardando…" : dirty ? <><SaveIcon size={15} /> Guardar cuenta</> : <><CheckIcon size={15} /> Guardado</>}
                 </button>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ThemeToggle from "@/components/theme-toggle";
-import { ChefHatIcon, ReceiptIcon } from "@/components/icons";
+import { CheckIcon, ChefHatIcon, ReceiptIcon } from "@/components/icons";
 import Bunting from "@/components/bunting";
 
 // El ticket vivo: aportaciones que llegan, barra que se llena y sello "SALDADA".
@@ -37,7 +37,7 @@ function LiveReceipt() {
         <div className="r-progress">
           <div className="r-fill" />
         </div>
-        <div className="r-stamp">SALDADA ✓</div>
+        <div className="r-stamp">SALDADA <CheckIcon size={15} /></div>
         <div className="r-foot">Gracias — que la lleven buena</div>
         <div className="r-barcode" />
       </div>

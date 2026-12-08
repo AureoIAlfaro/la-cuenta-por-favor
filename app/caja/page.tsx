@@ -8,6 +8,7 @@ import Bunting from "@/components/bunting";
 import PapelCorners from "@/components/papel-frame";
 import {
   AlertIcon,
+  CheckIcon,
   ClockIcon,
   PlusIcon,
   ReceiptIcon,
@@ -19,7 +20,7 @@ import { money, pct, raised } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
 function statusBadge(bill: Bill) {
-  if (bill.status === "paid") return <span className="badge paid">Saldada ✓</span>;
+  if (bill.status === "paid") return <span className="badge paid">Saldada <CheckIcon size={12} /></span>;
   if (bill.status === "closed") return <span className="badge closed">Cerrada</span>;
   return <span className="badge open">Abierta</span>;
 }
