@@ -18,7 +18,7 @@ import {
   ReceiptIcon,
   UtensilsIcon,
 } from "@/components/icons";
-import { lineTotal, money, pct, qrExpired, qtyOf, raised, remaining } from "@/lib/bill-utils";
+import { lineTotal, money, pct, qrExpired, qtyOf, raised, remaining, tipPaid } from "@/lib/bill-utils";
 import type { Bill, MesaItem } from "@/lib/types";
 
 export default function MesaPage() {
@@ -406,6 +406,11 @@ export default function MesaPage() {
                   <span className="amt">+{money(c.amount)}</span>
                 </div>
               ))
+          )}
+          {tipPaid(bill) > 0 && (
+            <p className="hint" style={{ margin: "10px 0 0" }}>
+              Incluye {money(tipPaid(bill))} de propina — ¡gracias!
+            </p>
           )}
         </div>
       </div>

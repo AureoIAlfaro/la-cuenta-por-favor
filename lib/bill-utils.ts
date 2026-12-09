@@ -34,6 +34,14 @@ export function remaining(b: Bill): number {
   return Math.max(0, +(b.total - raised(b)).toFixed(2));
 }
 
+/**
+ * Propina realmente recibida: todo lo que se pagó por encima del total de la
+ * cuenta (típico en el QR abierto de CoDi, donde el cliente puede pagar de más).
+ */
+export function tipPaid(b: Bill): number {
+  return +Math.max(0, +(raised(b) - b.total).toFixed(2)).toFixed(2);
+}
+
 export function pct(b: Bill): number {
   if (b.total <= 0) return 0;
   return Math.min(100, Math.round((raised(b) / b.total) * 100));

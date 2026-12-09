@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { HelpIcon, PrinterIcon } from "@/components/icons";
-import { lineTotal, money, qtyOf, raised } from "@/lib/bill-utils";
+import { lineTotal, money, qtyOf, raised, tipPaid } from "@/lib/bill-utils";
 import type { Bill, MesaItem } from "@/lib/types";
 
 function timeOf(ts: number) {
@@ -91,7 +91,7 @@ export default function ReciboPage() {
   const guestNames = (bill.people ?? []).map((p) => p.name.trim()).filter(Boolean);
   const blocks = [...new Set([...guestNames, ...byPerson.keys()])];
   const rRaised = raised(bill);
-  const tip = bill.link?.tip ?? 0;
+  const tip = tipPaid(bill);
 
   return (
     <main className="wrap">
@@ -168,7 +168,7 @@ export default function ReciboPage() {
 
         {tip > 0 && (
           <div className="rcp-row">
-            <span className="mut">Propina agregada al pagar con tarjeta</span>
+            <span className="mut">Propina (pago por encima del total)</span>
             <span>{money(tip)}</span>
           </div>
         )}

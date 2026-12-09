@@ -26,7 +26,7 @@ import {
   UtensilsIcon,
   XIcon,
 } from "@/components/icons";
-import { itemsSum, lineTotal, money, pct, peopleSum, qrExpired, raised, remaining } from "@/lib/bill-utils";
+import { itemsSum, lineTotal, money, pct, peopleSum, qrExpired, raised, remaining, tipPaid } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
 function mmss(s: number) {
@@ -634,6 +634,13 @@ export default function MesaDetallePage() {
               <div className={"progress" + (server.pct >= 100 && bill.total > 0 ? " full" : "")}>
                 <div className="bar" style={{ width: (bill.total > 0 ? server.pct : 0) + "%" }} />
               </div>
+
+              {tipPaid(bill) > 0 && (
+                <p className="hint" style={{ margin: "10px 0 0" }}>
+                  Propina recibida: <b style={{ color: "var(--gift-ink)" }}>{money(tipPaid(bill))}</b>{" "}
+                  — lo que se pagó por encima del total de la cuenta.
+                </p>
+              )}
 
               {bill.status === "paid" && (
                 <div className="notice ok" style={{ marginTop: 14 }}>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import Bunting from "@/components/bunting";
 import { AlertIcon, DownloadIcon, HistoryIcon, PrinterIcon, ReceiptIcon, TrashIcon } from "@/components/icons";
-import { money, raised } from "@/lib/bill-utils";
+import { money, raised, tipPaid } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
 function stamp(ts: number) {
@@ -54,7 +54,7 @@ function exportCsv(rows: Bill[]) {
       s.codi.toFixed(2),
       s.card.toFixed(2),
       s.cash.toFixed(2),
-      (b.link?.tip ?? 0).toFixed(2),
+      tipPaid(b).toFixed(2),
       String(b.contributions.length),
     ];
   });
@@ -117,7 +117,7 @@ export default function HistorialPage() {
   const cerradas = (bills ?? []).filter((b) => b.status !== "open");
   const ventas = +cerradas.reduce((s, b) => s + b.total, 0).toFixed(2);
   const cobrado = +cerradas.reduce((s, b) => s + raised(b), 0).toFixed(2);
-  const propinas = +cerradas.reduce((s, b) => s + (b.link?.tip ?? 0), 0).toFixed(2);
+  const propinas = +cerradas.reduce((s, b) => s + tipPaid(b), 0).toFixed(2);
   const pagos = cerradas.reduce((s, b) => s + b.contributions.length, 0);
 
   return (
@@ -227,7 +227,7 @@ export default function HistorialPage() {
                               {b.contributions.length === 0 && <span className="mut">sin pagos</span>}
                             </div>
                           </td>
-                          <td className="num">{b.link?.tip ? money(b.link.tip) : "—"}</td>
+                          <td className="num">{tipPaid(b) > 0 ? money(tipPaid(b)) : "—"}</td>
                           <td className="num">
                             <Link
                               href={`/caja/${b.id}`}
