@@ -1,7 +1,8 @@
 export type Contribution = {
   transactionId: string;
   amount: number;
-  source: "codi" | "card";
+  /** codi = QR CoDi, card = link de tarjeta, cash = efectivo anotado por el mesero. */
+  source: "codi" | "card" | "cash";
   payerHint?: string;
   date: number; // unix segundos
 };
@@ -15,8 +16,10 @@ export type BillQr = {
 export type BillLink = {
   linkId: string;
   url: string;
-  amount: number;
+  amount: number; // saldo + propina elegida por el cliente
   status: string;
+  /** Propina que el cliente eligió agregar al pagar (0 = sin propina). */
+  tip?: number;
 };
 
 export type BillStatus = "open" | "paid" | "closed";
@@ -27,11 +30,14 @@ export type MesaPerson = {
   amount: number; // MXN
 };
 
-/** Pedido libre registrado en la mesa: ítem + precio + (opcional) a quién se le asignó. */
+/** Pedido de la mesa: platillo + unidades + costo unitario + (opcional) a quién se le asignó. */
 export type MesaItem = {
   name: string;
-  price: number; // MXN
+  qty: number; // unidades (los ítems viejos se leen como 1)
+  price: number; // MXN unitario; el importe de la línea es qty × price
   person?: string;
+  /** El mesero marcó el platillo como entregado (se le muestra al cliente). */
+  delivered?: boolean;
 };
 
 export type Bill = {
@@ -40,6 +46,8 @@ export type Bill = {
   total: number; // MXN — si hay people, es la suma de sus montos
   status: BillStatus;
   createdAt: number;
+  /** Cuándo se saldó o cerró la cuenta (para el historial del negocio). */
+  closedAt?: number;
   people: MesaPerson[];
   items: MesaItem[];
   qr: BillQr | null;

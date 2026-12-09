@@ -616,6 +616,141 @@ footer { margin-top: 34px; text-align: center; color: var(--muted); font-size: 1
 footer code { background: var(--primary-soft); color: var(--primary-ink); padding: 2px 6px; border-radius: 6px; font-size: 11px; }
 code { background: var(--neutral-soft); color: var(--ink); padding: 1px 5px; border-radius: 5px; font-size: 0.9em; }
 
+/* ---------- fila de pedido: platillo · unidades · unitario · importe ---------- */
+.editor-row.item-row { flex-wrap: wrap; }
+.editor-row.item-row .item-name { flex: 1 1 130px; }
+.editor-row input.amount.qty { flex: 0 0 58px; text-align: center; }
+.item-line {
+  flex: 0 0 74px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* check "platillo entregado" */
+.icon-btn.check:hover:not(:disabled) { border-color: var(--success-line); color: var(--success-ink); }
+.icon-btn.check.on { background: var(--success-soft); border-color: var(--success-line); color: var(--success-ink); }
+
+/* chip de aportación en efectivo */
+.contrib .who .src.casht { background: var(--warn-soft); color: var(--warn-ink); }
+
+/* caja de efectivo del mesero */
+.cash-box { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line-dash); }
+.cash-title {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 650; color: var(--warn-ink); margin-bottom: 8px;
+}
+
+/* propina que el cliente elige al pagar con tarjeta */
+.tip-box {
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 1px dashed var(--line-dash);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.tip-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.tip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.tip-pill {
+  font: inherit; font-size: 13px; font-weight: 650; padding: 7px 14px;
+  border-radius: 999px; border: 1px solid var(--line-dash);
+  background: var(--paper); color: var(--ink); cursor: pointer;
+  transition: transform 0.15s var(--ease-out), background 0.15s, color 0.15s, border-color 0.15s;
+}
+.tip-pill:hover { transform: translateY(-1px); border-color: var(--gift); }
+.tip-pill:active { transform: scale(0.95); }
+.tip-pill.on { background: var(--gift-soft); border-color: var(--gift); color: var(--gift-ink); }
+
+/* tag "entregado" en el pedido del cliente */
+.served-tag {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px;
+  padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.02em; background: var(--success-soft); color: var(--success-ink);
+  vertical-align: middle;
+}
+
+/* ---------- recibo imprimible ---------- */
+.rcp-toolbar {
+  display: flex; justify-content: space-between; gap: 10px;
+  max-width: 420px; margin: 20px auto 0;
+}
+.rcp-sheet {
+  max-width: 420px; margin: 16px auto 40px;
+  background: #fffdf8; color: #2a1b2e;
+  border: 1px solid #ecdfd2; border-radius: 14px;
+  padding: 26px 24px 22px; box-shadow: var(--shadow);
+  position: relative;
+}
+.rcp-brand {
+  text-align: center; font-family: var(--font-display);
+  font-size: 21px; font-weight: 700; letter-spacing: 0.01em;
+}
+.rcp-sub { text-align: center; color: #7d6a77; font-size: 12.5px; margin-top: 3px; }
+.rcp-dash { border: none; border-top: 2px dashed #d9c6b4; margin: 14px 0; }
+.rcp-sec {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: #b01b59; margin: 12px 0 6px;
+}
+.rcp-guest { font-size: 12px; font-weight: 700; margin: 10px 0 4px; }
+.rcp-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; padding: 3px 0; }
+.rcp-row > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rcp-row .mut { color: #7d6a77; }
+.rcp-total {
+  display: flex; justify-content: space-between; gap: 12px;
+  font-size: 16px; font-weight: 700; border-top: 2px solid #2a1b2e;
+  margin-top: 8px; padding-top: 8px;
+}
+.rcp-stamp {
+  position: absolute; top: 14px; right: 12px; transform: rotate(8deg);
+  border: 2.5px solid currentColor; border-radius: 8px; padding: 3px 10px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.14em; opacity: 0.85;
+}
+.rcp-stamp.paid { color: #0b5e2f; }
+.rcp-stamp.closed { color: #5c5248; }
+.rcp-stamp.open { color: #b54708; }
+.rcp-thanks { text-align: center; font-family: var(--font-display); font-size: 15px; margin-top: 14px; }
+.rcp-foot { text-align: center; color: #7d6a77; font-size: 11px; margin-top: 6px; line-height: 1.5; }
+
+@media print {
+  @page { margin: 10mm; }
+  body { background: #fff !important; }
+  body * { visibility: hidden; }
+  .rcp-sheet, .rcp-sheet * { visibility: visible; }
+  .rcp-sheet {
+    position: absolute; top: 0; left: 0;
+    margin: 0; width: 100%; max-width: none;
+    border: none; box-shadow: none; border-radius: 0;
+  }
+  .no-print { display: none !important; }
+}
+
+/* ---------- historial del negocio ---------- */
+.hist-stats {
+  display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 18px;
+}
+@media (min-width: 720px) { .hist-stats { grid-template-columns: repeat(4, 1fr); } }
+.hist-stat { padding: 14px 16px; margin: 0; }
+.hist-stat span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.hist-stat b { font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.hist-table th {
+  text-align: left; font-size: 11px; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--muted); padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.hist-table td { padding: 10px; border-bottom: 1px dashed var(--line-dash); vertical-align: middle; }
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hist-methods { display: flex; flex-wrap: wrap; gap: 4px; }
+.hist-methods .src { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.hist-methods .src.codit { background: var(--primary-soft); color: var(--primary-ink); }
+.hist-methods .src.cardt { background: var(--gift-soft); color: var(--gift-ink); }
+.hist-methods .src.casht { background: var(--warn-soft); color: var(--warn-ink); }
+.hist-methods .mut { font-size: 12px; color: var(--muted); }
+
 /* accesibilidad: movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

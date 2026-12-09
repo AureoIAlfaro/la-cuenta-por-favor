@@ -32,6 +32,7 @@ async function pgPool() {
       );
       ALTER TABLE bills ADD COLUMN IF NOT EXISTS people jsonb NOT NULL DEFAULT '[]';
       ALTER TABLE bills ADD COLUMN IF NOT EXISTS items jsonb NOT NULL DEFAULT '[]';
+      ALTER TABLE bills ADD COLUMN IF NOT EXISTS closed_at bigint;
       CREATE TABLE IF NOT EXISTS contributions (
         id BIGSERIAL PRIMARY KEY,
         bill_id text NOT NULL REFERENCES bills(id),
@@ -63,8 +64,8 @@ export async function saveBill(bill: Bill): Promise<void> {
   if (usePg) {
     const db = await pgPool();
     await db.query(
-      "UPDATE bills SET status=$2, qr=$3, link=$4, total=$5, people=$6, items=$7 WHERE id=$1",
-      [bill.id, bill.status, JSON.stringify(bill.qr), JSON.stringify(bill.link), bill.total, JSON.stringify(bill.people ?? []), JSON.stringify(bill.items ?? [])]
+      "UPDATE bills SET status=$2, qr=$3, link=$4, total=$5, people=$6, items=$7, closed_at=$8 WHERE id=$1",
+      [bill.id, bill.status, JSON.stringify(bill.qr), JSON.stringify(bill.link), bill.total, JSON.stringify(bill.people ?? []), JSON.stringify(bill.items ?? []), bill.closedAt ?? null]
     );
     return;
   }
@@ -87,6 +88,7 @@ export async function getBill(id: string): Promise<Bill | null> {
       total: Number(row.total),
       status: row.status,
       createdAt: Number(row.created_at),
+      closedAt: row.closed_at != null ? Number(row.closed_at) : undefined,
       people: Array.isArray(row.people) ? row.people : [],
       items: Array.isArray(row.items) ? row.items : [],
       qr: row.qr ?? null,

@@ -14,9 +14,20 @@ export function peopleSum(b: Bill): number {
   return +((b.people ?? []).reduce((s, p) => s + (Number(p.amount) || 0), 0)).toFixed(2);
 }
 
+/** Unidades de un ítem (los ítems antiguos no traen qty: cuentan como 1). */
+export function qtyOf(it: { qty?: number }): number {
+  const q = Number(it?.qty);
+  return Number.isFinite(q) && q >= 1 ? Math.floor(q) : 1;
+}
+
+/** Importe de la línea de un pedido: unidades × costo unitario. */
+export function lineTotal(it: { qty?: number; price: number }): number {
+  return +(qtyOf(it) * (Number(it.price) || 0)).toFixed(2);
+}
+
 /** Suma de los pedidos registrados (informativo; el total lo manda la gente). */
 export function itemsSum(b: Bill): number {
-  return +((b.items ?? []).reduce((s, i) => s + (Number(i.price) || 0), 0)).toFixed(2);
+  return +((b.items ?? []).reduce((s, i) => s + lineTotal(i), 0)).toFixed(2);
 }
 
 export function remaining(b: Bill): number {

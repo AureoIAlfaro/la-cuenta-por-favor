@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createBill, deleteBill, getBill, saveBill } from "@/lib/store";
+import { addContribution, createBill, deleteBill, getBill, saveBill } from "@/lib/store";
 import { createCodiOpenQr, randomNumRef, shortId } from "@/lib/pey";
 import { pct, raised, remaining } from "@/lib/bill-utils";
 import type { Bill, MesaItem, MesaPerson } from "@/lib/types";
@@ -50,7 +50,10 @@ function sanitizeItems(input: any): MesaItem[] | null {
     const price = clampAmount(it?.price);
     if (!name || price === null) return null;
     const person = it?.person ? String(it.person).trim().slice(0, 30) : undefined;
-    out.push({ name, price, ...(person ? { person } : {}) });
+    const q = Math.floor(Number(it?.qty));
+    const qty = Number.isFinite(q) && q >= 1 && q <= 99 ? q : 1;
+    const delivered = it?.delivered === true;
+    out.push({ name, qty, price, ...(person ? { person } : {}), ...(delivered ? { delivered } : {}) });
   }
   return out;
 }
@@ -92,7 +95,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const items = sanitizeItems(body.items);
     if (!items) {
       return NextResponse.json(
-        { error: "Pedidos inválidos: cada ítem necesita nombre y precio" },
+        { error: "Pedidos inválidos: cada ítem necesita nombre y costo unitario" },
         { status: 400 }
       );
     }
@@ -123,16 +126,54 @@ export async function POST(req: Request, ctx: Ctx) {
 
   if (body.action === "close") {
     bill.status = "closed";
+    bill.closedAt = Math.floor(Date.now() / 1000);
     await saveBill(bill);
     return NextResponse.json({ bill });
   }
 
   /**
+   * "cash": el mesero registra un pago en efectivo recibido en la mesa.
+   * Baja del faltante igual que CoDi/tarjeta y puede saldar la cuenta.
+   */
+  if (body.action === "cash") {
+    if (bill.status !== "open") {
+      return NextResponse.json({ error: "La cuenta ya no está abierta" }, { status: 409 });
+    }
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+      return NextResponse.json({ error: "Monto inválido: entre 0.01 y 100,000" }, { status: 400 });
+    }
+    const payer = String(body.payer ?? "").trim().slice(0, 30);
+    const now = Math.floor(Date.now() / 1000);
+    const added = await addContribution(bill.id, {
+      transactionId: `cash-${shortId()}-${now}`,
+      amount: +amount.toFixed(2),
+      source: "cash",
+      payerHint: payer || "efectivo",
+      date: now,
+    });
+    const fresh = await getBill(bill.id);
+    if (added && fresh && fresh.status === "open" && fresh.total > 0 && raised(fresh) >= fresh.total) {
+      fresh.status = "paid";
+      fresh.closedAt = now;
+      await saveBill(fresh);
+    }
+    return NextResponse.json({ bill: fresh, added });
+  }
+
+  /**
    * "reset": la mesa ya se saldó/cerró y llegan nuevos clientes.
-   * Se borra la anterior (contribuciones incluidas, para que ningún webhook
-   * viejo pueda volver a sumar) y se crea una nueva con el mismo nombre y QR fresco.
+   * La cuenta anterior se ARCHIVA (queda en el historial del negocio): se cierra
+   * y se le retira el QR y el link para que ningún webhook viejo la reabra o le
+   * vuelva a sumar; sus aportaciones se conservan. Se crea una mesa nueva con el
+   * mismo nombre y QR fresco. (Borrarla del todo sigue disponible vía DELETE.)
    */
   if (body.action === "reset") {
+    bill.status = "closed";
+    bill.closedAt = bill.closedAt ?? Math.floor(Date.now() / 1000);
+    bill.qr = null;
+    bill.link = null;
+    await saveBill(bill);
     const fresh: Bill = {
       id: shortId(),
       table: bill.table,
@@ -146,7 +187,6 @@ export async function POST(req: Request, ctx: Ctx) {
       contributions: [],
     };
     await createBill(fresh);
-    await deleteBill(id);
     try {
       const qr = await createCodiOpenQr({
         concept: `Mesa ${fresh.table} · La Cuenta Por Favor`,

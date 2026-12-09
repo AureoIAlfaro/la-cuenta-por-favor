@@ -11,13 +11,14 @@ import {
   AlertIcon,
   BellIcon,
   CheckCircleIcon,
+  CheckIcon,
   ClockIcon,
   CreditCardIcon,
   HelpIcon,
   ReceiptIcon,
   UtensilsIcon,
 } from "@/components/icons";
-import { money, pct, qrExpired, raised, remaining } from "@/lib/bill-utils";
+import { lineTotal, money, pct, qrExpired, qtyOf, raised, remaining } from "@/lib/bill-utils";
 import type { Bill, MesaItem } from "@/lib/types";
 
 export default function MesaPage() {
@@ -27,6 +28,8 @@ export default function MesaPage() {
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Propina que el cliente agrega al pagar con tarjeta (0 = sin propina).
+  const [tipPct, setTipPct] = useState(0);
 
   useEffect(() => {
     let stop = false;
@@ -64,11 +67,15 @@ export default function MesaPage() {
     };
   }, [id]);
 
-  async function genLink() {
+  async function genLink(tip: number) {
     setBusy(true);
     setErr(null);
     try {
-      const r = await fetch(`/api/bills/${id}/link`, { method: "POST" });
+      const r = await fetch(`/api/bills/${id}/link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tip }),
+      });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Error");
       setBill(j.bill);
@@ -107,6 +114,7 @@ export default function MesaPage() {
   const rRemaining = remaining(bill);
   const rPct = pct(bill);
   const expired = qrExpired(bill);
+  const tipAmount = tipPct > 0 ? +((rRemaining * tipPct) / 100).toFixed(2) : 0;
   const fecha = new Date(bill.createdAt * 1000).toLocaleDateString("es-MX", {
     day: "numeric",
     month: "long",
@@ -190,7 +198,7 @@ export default function MesaPage() {
 
         {blocks.map((name) => {
           const theirs = byPerson.get(name) ?? [];
-          const sub = +theirs.reduce((s, i) => s + (Number(i.price) || 0), 0).toFixed(2);
+          const sub = +theirs.reduce((s, i) => s + lineTotal(i), 0).toFixed(2);
           const account = amountOf(name);
           return (
             <div className="guest-block" key={name}>
@@ -205,6 +213,7 @@ export default function MesaPage() {
                   <thead>
                     <tr>
                       <th>Producto</th>
+                      <th>Cant</th>
                       <th>Unitario</th>
                       <th>Total</th>
                     </tr>
@@ -212,15 +221,23 @@ export default function MesaPage() {
                   <tbody>
                     {theirs.map((it, i) => (
                       <tr key={i}>
-                        <td>{it.name}</td>
-                        <td>{money(it.price)}</td>
-                        <td>{money(it.price)}</td>
+                        <td>
+                          {it.name}
+                          {it.delivered ? (
+                            <span className="served-tag">
+                              <CheckIcon size={11} /> entregado
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="num">{qtyOf(it)}</td>
+                        <td className="num">{money(it.price)}</td>
+                        <td className="num">{money(lineTotal(it))}</td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={2}>Subtotal</td>
+                      <td colSpan={3}>Subtotal</td>
                       <td>{money(sub)}</td>
                     </tr>
                   </tfoot>
@@ -322,12 +339,42 @@ export default function MesaPage() {
                     <b>Para el mesero:</b> el que vaya a pagar con tarjeta que pague al último,
                     puesto que no acepta poner el monto manualmente.
                   </div>
+                  {bill.link.tip ? (
+                    <p className="hint center" style={{ margin: "10px 0 0" }}>
+                      Este link incluye la propina de {money(bill.link.tip)} — cobra en total{" "}
+                      {money(bill.link.amount)}.
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
               {rRemaining > 0 && (
-                <button className="btn gift" disabled={busy} onClick={genLink}>
-                  <CreditCardIcon size={16} /> {bill.link ? "Actualizar mi link por el saldo" : "Pagar mi parte con tarjeta"}
-                </button>
+                <>
+                  <div className="tip-box">
+                    <div className="tip-title">¿Dejas propina? Elige antes de pagar con tarjeta:</div>
+                    <div className="tip-row" role="group" aria-label="Propina">
+                      {[0, 5, 10, 15].map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          className={"tip-pill" + (tipPct === p ? " on" : "")}
+                          aria-pressed={tipPct === p}
+                          onClick={() => setTipPct(p)}
+                        >
+                          {p === 0 ? "Sin propina" : `${p}%`}
+                        </button>
+                      ))}
+                    </div>
+                    {tipPct > 0 ? (
+                      <p className="hint" style={{ margin: "8px 0 0" }}>
+                        Propina de {money(tipAmount)} — el link cobrará {money(rRemaining + tipAmount)} (tu saldo + propina).
+                      </p>
+                    ) : null}
+                  </div>
+                  <button className="btn gift" disabled={busy} onClick={() => genLink(tipAmount)}>
+                    <CreditCardIcon size={16} />{" "}
+                    {bill.link ? "Actualizar mi link" : "Pagar mi parte con tarjeta"}
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -351,8 +398,8 @@ export default function MesaPage() {
               .map((c) => (
                 <div className="contrib" key={c.transactionId}>
                   <span className="who">
-                    <span className={"src " + (c.source === "codi" ? "codit" : "cardt")}>
-                      {c.source === "codi" ? "CoDi" : "Tarjeta"}
+                    <span className={"src " + (c.source === "codi" ? "codit" : c.source === "card" ? "cardt" : "casht")}>
+                      {c.source === "codi" ? "CoDi" : c.source === "card" ? "Tarjeta" : "Efectivo"}
                     </span>
                     {c.payerHint ?? "comensal"}
                   </span>

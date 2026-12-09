@@ -16,6 +16,7 @@ import {
   CreditCardIcon,
   HelpIcon,
   PlusIcon,
+  PrinterIcon,
   ReceiptIcon,
   RefreshIcon,
   SaveIcon,
@@ -25,7 +26,7 @@ import {
   UtensilsIcon,
   XIcon,
 } from "@/components/icons";
-import { itemsSum, money, pct, peopleSum, qrExpired, raised, remaining } from "@/lib/bill-utils";
+import { itemsSum, lineTotal, money, pct, peopleSum, qrExpired, raised, remaining } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
 function mmss(s: number) {
@@ -40,9 +41,24 @@ function statusBadge(bill: Bill) {
 }
 
 type PersonRow = { key: number; name: string; amount: string };
-type ItemRow = { key: number; name: string; price: string; person: string; appliedTo: string; appliedAmount: number };
+type ItemRow = {
+  key: number;
+  name: string;
+  qty: string;
+  price: string;
+  person: string;
+  appliedTo: string;
+  appliedAmount: number;
+  delivered: boolean;
+};
 let rowKey = 0;
 const nextKey = () => ++rowKey;
+
+/** Unidades de una fila local (vacío/inválido = 1). */
+function rowQty(qty: string): number {
+  const q = Math.floor(Number(qty));
+  return Number.isFinite(q) && q >= 1 ? q : 1;
+}
 
 /** Suma/resta `delta` al monto del comensal `name` (la primera coincidencia). */
 function bumpPerson(rows: PersonRow[], name: string, delta: number): PersonRow[] {
@@ -74,6 +90,10 @@ export default function MesaDetallePage() {
   const [busy, setBusy] = useState(false);
   const initialized = useRef(false);
 
+  // Efectivo recibido en la mesa (lo anota el mesero; no pasa por Pey).
+  const [cashAmount, setCashAmount] = useState("");
+  const [cashPayer, setCashPayer] = useState("");
+
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/bills/${id}`, { cache: "no-store" });
@@ -92,14 +112,19 @@ export default function MesaDetallePage() {
               : [{ key: nextKey(), name: "", amount: "" }]
           );
           setItems(
-            (j.bill.items ?? []).map((i: any) => ({
-              key: nextKey(),
-              name: i.name,
-              price: String(i.price),
-              person: i.person ?? "",
-              appliedTo: i.person ?? "",
-              appliedAmount: Number(i.price) || 0,
-            }))
+            (j.bill.items ?? []).map((i: any) => {
+              const q = Math.max(1, Math.floor(Number(i.qty)) || 1);
+              return {
+                key: nextKey(),
+                name: i.name,
+                qty: String(q),
+                price: String(i.price),
+                person: i.person ?? "",
+                appliedTo: i.person ?? "",
+                appliedAmount: +(q * (Number(i.price) || 0)).toFixed(2),
+                delivered: i.delivered === true,
+              };
+            })
           );
         }
       }
@@ -135,16 +160,17 @@ export default function MesaDetallePage() {
 
   const editable = !!server && server.bill.status === "open";
 
-  /* ---- pedidos: al asignar/cambiar persona o precio, el monto se refleja
-     automáticamente en la cuenta de ese comensal ---- */
+  /* ---- pedidos: al asignar/cambiar persona, unidades o precio, el monto
+     (unidades × precio) se refleja automático en la cuenta de ese comensal ---- */
   function changeItemPerson(key: number, newPerson: string) {
     const it = items.find((x) => x.key === key);
     if (!it) return;
+    const line = rowQty(it.qty) * (Number(it.price) || 0);
     let nextPeople = people;
     if (it.appliedTo) nextPeople = bumpPerson(nextPeople, it.appliedTo, -(it.appliedAmount || 0));
-    if (newPerson) nextPeople = bumpPerson(nextPeople, newPerson, Number(it.price) || 0);
+    if (newPerson) nextPeople = bumpPerson(nextPeople, newPerson, line);
     setPeople(nextPeople);
-    setItems(items.map((x) => (x.key === key ? { ...x, person: newPerson, appliedTo: newPerson, appliedAmount: Number(x.price) || 0 } : x)));
+    setItems(items.map((x) => (x.key === key ? { ...x, person: newPerson, appliedTo: newPerson, appliedAmount: line } : x)));
     setDirty(true);
   }
 
@@ -152,9 +178,26 @@ export default function MesaDetallePage() {
     const it = items.find((x) => x.key === key);
     if (!it) return;
     const newP = Number(value) || 0;
-    const delta = newP - (it.appliedAmount || 0);
+    const line = +(rowQty(it.qty) * newP).toFixed(2);
+    const delta = line - (it.appliedAmount || 0);
     if (it.appliedTo && delta) setPeople(bumpPerson(people, it.appliedTo, delta));
-    setItems(items.map((x) => (x.key === key ? { ...x, price: value, appliedAmount: newP } : x)));
+    setItems(items.map((x) => (x.key === key ? { ...x, price: value, appliedAmount: line } : x)));
+    setDirty(true);
+  }
+
+  function changeItemQty(key: number, value: string) {
+    const it = items.find((x) => x.key === key);
+    if (!it) return;
+    const line = +(rowQty(value) * (Number(it.price) || 0)).toFixed(2);
+    const delta = line - (it.appliedAmount || 0);
+    if (it.appliedTo && delta) setPeople(bumpPerson(people, it.appliedTo, delta));
+    setItems(items.map((x) => (x.key === key ? { ...x, qty: value, appliedAmount: line } : x)));
+    setDirty(true);
+  }
+
+  /** Marca/desmarca el platillo como entregado (se le muestra al cliente). */
+  function toggleDelivered(key: number) {
+    setItems(items.map((x) => (x.key === key ? { ...x, delivered: !x.delivered } : x)));
     setDirty(true);
   }
 
@@ -175,7 +218,13 @@ export default function MesaDetallePage() {
         .map((p) => ({ name: p.name.trim(), amount: Number(p.amount) || 0 }));
       const cleanItems = items
         .filter((i) => i.name.trim() || i.price.trim())
-        .map((i) => ({ name: i.name.trim(), price: Number(i.price) || 0, ...(i.person ? { person: i.person } : {}) }));
+        .map((i) => ({
+          name: i.name.trim(),
+          qty: rowQty(i.qty),
+          price: Number(i.price) || 0,
+          ...(i.person ? { person: i.person } : {}),
+          ...(i.delivered ? { delivered: true } : {}),
+        }));
       const r = await fetch(`/api/bills/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -231,7 +280,35 @@ export default function MesaDetallePage() {
     }
   }
 
-  /** Reinicia la mesa saldada/cerrada: borra la anterior y abre una nueva con el mismo nombre. */
+  /** Registra un pago en efectivo recibido en la mesa (baja del faltante). */
+  async function addCash() {
+    if (!server) return;
+    const amount = Number(cashAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setErr("Escribe cuánto recibiste en efectivo");
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch(`/api/bills/${server.bill.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cash", amount, payer: cashPayer }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Error");
+      setCashAmount("");
+      setCashPayer("");
+      await load();
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Reinicia la mesa saldada/cerrada: archiva la anterior y abre una nueva con el mismo nombre. */
   async function resetMesa() {
     if (!server) return;
     if (!confirm(`¿Reiniciar la Mesa ${server.bill.table} para nuevos clientes?\n\nSe archivará la cuenta actual y se abrirá una mesa limpia con QR nuevo.`)) return;
@@ -304,7 +381,7 @@ export default function MesaDetallePage() {
 
   const bill = server.bill;
   const localTotal = +peopleSum({ ...bill, people: people.filter((p) => p.name.trim() || p.amount.trim()).map((p) => ({ name: p.name, amount: Number(p.amount) || 0 })) } as Bill).toFixed(2);
-  const localItems = +itemsSum({ ...bill, items: items.filter((i) => i.name.trim() || i.price.trim()).map((i) => ({ name: i.name, price: Number(i.price) || 0 })) } as Bill).toFixed(2);
+  const localItems = +itemsSum({ ...bill, items: items.filter((i) => i.name.trim() || i.price.trim()).map((i) => ({ name: i.name, qty: rowQty(i.qty), price: Number(i.price) || 0 })) } as Bill).toFixed(2);
   const expired = qrExpired(bill);
   const leftSec = bill.qr ? Math.max(0, bill.qr.expiresAt - Math.floor(Date.now() / 1000)) : 0;
   const names = people.map((p) => p.name.trim()).filter(Boolean);
@@ -433,23 +510,37 @@ export default function MesaDetallePage() {
             </div>
             <div className="body">
               <p className="hint">
-                Registra lo que pidieron. Al asignar un pedido a una persona, su monto se suma
-                automático a su cuenta; el total de la mesa lo manda lo anotado en comensales.
+                Registra platillo, unidades y costo unitario. Al asignar un pedido a una persona,
+                su monto se suma automático a su cuenta; el check marca el platillo como entregado.
+                El total de la mesa lo manda lo anotado en comensales.
               </p>
               {items.map((it, idx) => (
-                <div className="editor-row three" key={it.key}>
+                <div className="editor-row item-row" key={it.key}>
                   <input
-                    aria-label={`Ítem ${idx + 1}`}
+                    aria-label={`Platillo ${idx + 1}`}
                     value={it.name}
                     disabled={!editable}
-                    placeholder="Ej. Tacos al pastor ×3"
+                    placeholder="Ej. Tacos al pastor"
+                    className="item-name"
                     onChange={(e) => {
                       setDirty(true);
                       setItems(items.map((x) => (x.key === it.key ? { ...x, name: e.target.value } : x)));
                     }}
                   />
                   <input
-                    aria-label={`Precio del ítem ${idx + 1}`}
+                    aria-label={`Unidades del platillo ${idx + 1}`}
+                    value={it.qty}
+                    disabled={!editable}
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputMode="numeric"
+                    placeholder="1"
+                    className="amount qty"
+                    onChange={(e) => changeItemQty(it.key, e.target.value)}
+                  />
+                  <input
+                    aria-label={`Costo unitario del platillo ${idx + 1}`}
                     value={it.price}
                     disabled={!editable}
                     type="number"
@@ -460,9 +551,12 @@ export default function MesaDetallePage() {
                     className="amount"
                     onChange={(e) => changeItemPrice(it.key, e.target.value)}
                   />
+                  <span className="item-line">
+                    {money(lineTotal({ qty: rowQty(it.qty), price: Number(it.price) || 0 }))}
+                  </span>
                   <div className="row-end">
                     <select
-                      aria-label={`¿A quién se le asigna el ítem ${idx + 1}?`}
+                      aria-label={`¿A quién se le asigna el platillo ${idx + 1}?`}
                       value={it.person}
                       disabled={!editable}
                       onChange={(e) => changeItemPerson(it.key, e.target.value)}
@@ -476,8 +570,23 @@ export default function MesaDetallePage() {
                     </select>
                     <button
                       type="button"
+                      className={"icon-btn check" + (it.delivered ? " on" : "")}
+                      aria-label={
+                        it.delivered
+                          ? `Quitar la marca de entregado del platillo ${idx + 1}`
+                          : `Marcar el platillo ${idx + 1} como entregado`
+                      }
+                      aria-pressed={it.delivered}
+                      title={it.delivered ? "Entregado" : "Marcar como entregado"}
+                      disabled={!editable}
+                      onClick={() => toggleDelivered(it.key)}
+                    >
+                      <CheckIcon size={14} />
+                    </button>
+                    <button
+                      type="button"
                       className="icon-btn"
-                      aria-label={`Quitar ítem ${idx + 1}`}
+                      aria-label={`Quitar platillo ${idx + 1}`}
                       disabled={!editable}
                       onClick={() => removeItem(it.key)}
                     >
@@ -491,9 +600,9 @@ export default function MesaDetallePage() {
                   type="button"
                   className="btn ghost small block"
                   style={{ marginTop: 10 }}
-                  onClick={() => setItems([...items, { key: nextKey(), name: "", price: "", person: "", appliedTo: "", appliedAmount: 0 }])}
+                  onClick={() => setItems([...items, { key: nextKey(), name: "", qty: "1", price: "", person: "", appliedTo: "", appliedAmount: 0, delivered: false }])}
                 >
-                  <PlusIcon size={15} /> Agregar ítem
+                  <PlusIcon size={15} /> Agregar platillo
                 </button>
               )}
               {items.length > 0 && (
@@ -581,6 +690,12 @@ export default function MesaDetallePage() {
                   </button>
                 </div>
               )}
+              {bill.link?.tip ? (
+                <p className="hint" style={{ margin: "8px 0 0" }}>
+                  El link incluye la propina que eligió el cliente ({money(bill.link.tip)}): cobra{" "}
+                  {money(bill.link.amount)}.
+                </p>
+              ) : null}
               <div className="btnrow two">
                 <button
                   className="btn ghost"
@@ -591,6 +706,50 @@ export default function MesaDetallePage() {
                 </button>
                 <Link href={`/mesa/${bill.id}`} className="btn primary">
                   <SmartphoneIcon size={15} /> Vista cliente
+                </Link>
+              </div>
+
+              {bill.status === "open" && (
+                <div className="cash-box">
+                  <div className="cash-title">
+                    <BanknoteIcon size={15} /> Efectivo recibido en la mesa
+                  </div>
+                  <div className="editor-row">
+                    <input
+                      aria-label="Monto en efectivo recibido"
+                      value={cashAmount}
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      inputMode="decimal"
+                      placeholder="$ recibido"
+                      className="amount"
+                      onChange={(e) => setCashAmount(e.target.value)}
+                    />
+                    <input
+                      aria-label="¿Quién pagó en efectivo? (opcional)"
+                      value={cashPayer}
+                      placeholder="¿Quién paga? (opcional)"
+                      onChange={(e) => setCashPayer(e.target.value)}
+                    />
+                    <button
+                      className="btn gift small"
+                      disabled={busy || !(Number(cashAmount) > 0)}
+                      onClick={addCash}
+                    >
+                      <PlusIcon size={15} /> Registrar
+                    </button>
+                  </div>
+                  <p className="hint" style={{ margin: "8px 0 0" }}>
+                    Anota lo que se pagó en efectivo: baja del faltante igual que CoDi y puede
+                    saldar la cuenta.
+                  </p>
+                </div>
+              )}
+
+              <div className="btnrow">
+                <Link href={`/caja/${bill.id}/recibo`} target="_blank" rel="noopener noreferrer" className="btn ghost small block">
+                  <PrinterIcon size={15} /> Imprimir recibo
                 </Link>
               </div>
               {bill.status === "open" && bill.total > 0 && server.pct >= 100 && (
@@ -640,8 +799,8 @@ export default function MesaDetallePage() {
                   .map((c) => (
                     <div className="contrib" key={c.transactionId}>
                       <span className="who">
-                        <span className={"src " + (c.source === "codi" ? "codit" : "cardt")}>
-                          {c.source === "codi" ? "CoDi" : "Tarjeta"}
+                        <span className={"src " + (c.source === "codi" ? "codit" : c.source === "card" ? "cardt" : "casht")}>
+                          {c.source === "codi" ? "CoDi" : c.source === "card" ? "Tarjeta" : "Efectivo"}
                         </span>
                         {c.payerHint ?? "comensal"}
                       </span>

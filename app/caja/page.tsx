@@ -10,6 +10,7 @@ import {
   AlertIcon,
   CheckIcon,
   ClockIcon,
+  HistoryIcon,
   PlusIcon,
   ReceiptIcon,
   TrashIcon,
@@ -120,6 +121,9 @@ export default function MesasPage() {
         </div>
         <div className="header-actions">
           <ThemeToggle />
+          <Link href="/historial" className="badge demo" style={{ textDecoration: "none" }}>
+            <HistoryIcon size={13} /> Historial
+          </Link>
           <Link href="/" className="badge demo" style={{ textDecoration: "none" }}>
             ← Inicio
           </Link>

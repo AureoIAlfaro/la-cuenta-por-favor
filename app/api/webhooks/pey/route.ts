@@ -59,6 +59,7 @@ export async function POST(req: Request) {
       const fresh = await getBill(bill.id);
       if (fresh && fresh.status === "open" && fresh.total > 0 && raised(fresh) >= fresh.total) {
         fresh.status = "paid";
+        fresh.closedAt = Math.floor(Date.now() / 1000);
         await saveBill(fresh);
       }
     }
@@ -84,6 +85,7 @@ export async function POST(req: Request) {
     if (fresh) {
       if (p.status === "PAID" && fresh.status === "open" && fresh.total > 0 && raised(fresh) >= fresh.total) {
         fresh.status = "paid";
+        fresh.closedAt = Math.floor(Date.now() / 1000);
       }
       if (fresh.link) fresh.link.status = p.status;
       await saveBill(fresh);
