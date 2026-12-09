@@ -91,8 +91,9 @@ export default function MesasPage() {
     }
   }
 
+  // Solo mesas activas (abiertas o saldadas esperando reinicio). Las cuentas
+  // cerradas/archivadas viven en /historial, no en el tablero del servicio.
   const activas = (bills ?? []).filter((b) => b.status !== "closed");
-  const cerradas = (bills ?? []).filter((b) => b.status === "closed");
 
   async function delMesa(b: Bill) {
     if (!confirm(`¿Borrar la Mesa ${b.table} definitivamente?\n\nSe elimina la cuenta y sus aportaciones.`)) return;
@@ -157,9 +158,13 @@ export default function MesasPage() {
         <div className="empty" style={{ paddingTop: 40 }}>
           Cargando mesas…
         </div>
-      ) : activas.length === 0 && cerradas.length === 0 ? (
+      ) : activas.length === 0 ? (
         <div className="empty" style={{ paddingTop: 40 }}>
-          Aún no hay mesas. Abre la primera
+          Aún no hay mesas. Abre la primera — las cuentas cerradas viven en el{" "}
+          <Link href="/historial" style={{ color: "var(--primary-ink)" }}>
+            historial
+          </Link>
+          .
         </div>
       ) : (
         <>
@@ -213,41 +218,6 @@ export default function MesasPage() {
               );
             })}
           </div>
-
-          {cerradas.length > 0 && (
-            <>
-              <h3 className="section-title">Cerradas</h3>
-              <div className="mesas-grid dim">
-                {cerradas.map((b, i) => (
-                  <div className={"card mesa-card frame-" + (i % 5)} key={b.id}>
-                    <PapelCorners />
-                    <Link href={`/caja/${b.id}`} className="mesa-link" aria-label={`Abrir ${b.table}`}>
-                      <div className="head">
-                        <h2>
-                          <UtensilsIcon size={16} /> <span className="t-name">{b.table}</span>
-                        </h2>
-                        {statusBadge(b)}
-                      </div>
-                      <div className="body">
-                        <div className="mesa-meta">
-                          <span>{money(raised(b))} recibidos</span>
-                          <span>{b.contributions.length} pagos</span>
-                        </div>
-                      </div>
-                    </Link>
-                    <button
-                      type="button"
-                      className="icon-btn mesa-del"
-                      aria-label={`Borrar ${b.table}`}
-                      onClick={() => delMesa(b)}
-                    >
-                      <TrashIcon size={15} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
         </>
       )}
 
