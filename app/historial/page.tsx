@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import Bunting from "@/components/bunting";
-import { DownloadIcon, HistoryIcon, PrinterIcon, ReceiptIcon } from "@/components/icons";
+import { AlertIcon, DownloadIcon, HistoryIcon, PrinterIcon, ReceiptIcon, TrashIcon } from "@/components/icons";
 import { money, raised } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
@@ -71,6 +71,7 @@ function exportCsv(rows: Bill[]) {
 
 export default function HistorialPage() {
   const [bills, setBills] = useState<Bill[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +84,27 @@ export default function HistorialPage() {
       /* reintenta en el siguiente tick */
     }
   }, []);
+
+  /** Borra una cuenta del historial (contribuciones incluidas). */
+  async function delCuenta(b: Bill) {
+    if (
+      !confirm(
+        `¿Borrar la cuenta de la Mesa ${b.table} definitivamente?\n\nSe elimina del historial junto con sus aportaciones. No se puede deshacer.`
+      )
+    )
+      return;
+    setErr(null);
+    try {
+      const r = await fetch(`/api/bills/${b.id}`, { method: "DELETE" });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j.error || "No se pudo borrar");
+      }
+      await load();
+    } catch (e: any) {
+      setErr(e.message);
+    }
+  }
 
   useEffect(() => {
     load();
@@ -119,6 +141,12 @@ export default function HistorialPage() {
             </Link>
           </div>
         </header>
+
+        {err ? (
+          <div className="notice err" style={{ marginBottom: 14 }}>
+            <AlertIcon size={16} /> {err}
+          </div>
+        ) : null}
 
         {bills === null ? (
           <div className="empty" style={{ paddingTop: 40 }}>
@@ -218,7 +246,16 @@ export default function HistorialPage() {
                               title="Imprimir recibo"
                             >
                               <PrinterIcon size={14} />
-                            </Link>
+                            </Link>{" "}
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              aria-label={`Borrar la cuenta de la mesa ${b.table} del historial`}
+                              title="Borrar del historial"
+                              onClick={() => delCuenta(b)}
+                            >
+                              <TrashIcon size={14} />
+                            </button>
                           </td>
                         </tr>
                       );

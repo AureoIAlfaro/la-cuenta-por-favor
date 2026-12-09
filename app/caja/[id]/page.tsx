@@ -759,7 +759,7 @@ export default function MesaDetallePage() {
                   </button>
                 </div>
               )}
-              {(bill.status === "paid" || bill.status === "closed") && (
+              {bill.status === "paid" && (
                 <div className="btnrow">
                   <button className="btn success" disabled={busy} onClick={resetMesa}>
                     <RefreshIcon size={15} /> Reiniciar para nuevos clientes

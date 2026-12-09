@@ -184,11 +184,9 @@ export default function ReciboPage() {
           </div>
         )}
 
-        <div className="rcp-thanks">¡Gracias por su visita — que la lleven buena!</div>
+        <div className="rcp-thanks">¡Gracias por su visita, Vuelva pronto!</div>
         <div className="rcp-foot">
           Pagos vía CoDi y tarjeta directos a la CLABE del restaurante (Pey).
-          <br />
-          Cuenta {bill.id} · {dateOf(bill.createdAt)} {timeOf(bill.createdAt)}
         </div>
       </div>
     </main>
