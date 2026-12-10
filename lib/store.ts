@@ -1,4 +1,4 @@
-import type { Bill, Contribution } from "./types";
+import type { Bill, Contribution, Expense } from "./types";
 
 /**
  * Almacén de datos.
@@ -7,8 +7,9 @@ import type { Bill, Contribution } from "./types";
  *   a nivel de base de datos (UNIQUE en transaction_id).
  */
 
-const g = globalThis as unknown as { __lcfBills?: Map<string, Bill> };
+const g = globalThis as unknown as { __lcfBills?: Map<string, Bill>; __lcfExpenses?: Map<string, Expense> };
 const mem: Map<string, Bill> = g.__lcfBills ?? (g.__lcfBills = new Map());
+const memExpenses: Map<string, Expense> = g.__lcfExpenses ?? (g.__lcfExpenses = new Map());
 
 const usePg = !!process.env.DATABASE_URL;
 let pool: any = null;
@@ -43,6 +44,12 @@ async function pgPool() {
         paid_at bigint NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_contrib_bill ON contributions(bill_id);
+      CREATE TABLE IF NOT EXISTS expenses (
+        id text PRIMARY KEY,
+        concept text NOT NULL,
+        amount numeric NOT NULL,
+        date bigint NOT NULL
+      );
     `);
   }
   return pool;
@@ -155,4 +162,41 @@ export async function findBillByQrId(qrId: string): Promise<Bill | null> {
 export async function findBillByLinkId(linkId: string): Promise<Bill | null> {
   const all = await listBills();
   return all.find((b) => b.link?.linkId === linkId) ?? null;
+}
+
+/* ---------- gastos del negocio (dashboard) ---------- */
+
+export async function listExpenses(): Promise<Expense[]> {
+  if (usePg) {
+    const db = await pgPool();
+    const r = await db.query("SELECT * FROM expenses ORDER BY date DESC, id DESC");
+    return r.rows.map((x: any) => ({
+      id: x.id,
+      concept: x.concept,
+      amount: Number(x.amount),
+      date: Number(x.date),
+    }));
+  }
+  return [...memExpenses.values()].sort((a, b) => b.date - a.date);
+}
+
+export async function addExpense(e: Expense): Promise<void> {
+  if (usePg) {
+    const db = await pgPool();
+    await db.query(
+      "INSERT INTO expenses (id, concept, amount, date) VALUES ($1,$2,$3,$4)",
+      [e.id, e.concept, e.amount, e.date]
+    );
+    return;
+  }
+  memExpenses.set(e.id, e);
+}
+
+export async function deleteExpense(id: string): Promise<boolean> {
+  if (usePg) {
+    const db = await pgPool();
+    const r = await db.query("DELETE FROM expenses WHERE id=$1", [id]);
+    return r.rowCount > 0;
+  }
+  return memExpenses.delete(id);
 }

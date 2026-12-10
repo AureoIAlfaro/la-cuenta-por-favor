@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import Bunting from "@/components/bunting";
-import { AlertIcon, DownloadIcon, HistoryIcon, PrinterIcon, ReceiptIcon, TrashIcon } from "@/components/icons";
+import { AlertIcon, BanknoteIcon, DownloadIcon, HistoryIcon, PrinterIcon, ReceiptIcon, TrashIcon } from "@/components/icons";
 import { money, raised, tipPaid } from "@/lib/bill-utils";
 import type { Bill } from "@/lib/types";
 
@@ -136,6 +136,9 @@ export default function HistorialPage() {
           </div>
           <div className="header-actions">
             <ThemeToggle />
+            <Link href="/dashboard" className="badge demo" style={{ textDecoration: "none" }}>
+              <BanknoteIcon size={13} /> Dashboard
+            </Link>
             <Link href="/caja" className="badge demo" style={{ textDecoration: "none" }}>
               ← Caja
             </Link>

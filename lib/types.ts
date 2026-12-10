@@ -54,3 +54,11 @@ export type Bill = {
   link: BillLink | null;
   contributions: Contribution[];
 };
+
+/** Gasto del negocio (mercancía, servicios, etc.) — lo anota el dueño a mano; no pasa por Pey. */
+export type Expense = {
+  id: string;
+  concept: string;
+  amount: number; // MXN
+  date: number; // unix segundos
+};
