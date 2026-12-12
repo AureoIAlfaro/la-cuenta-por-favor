@@ -225,7 +225,7 @@ a { color: var(--primary-ink); }
   display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
   font-size: 14px; padding: 3.5px 0;
   opacity: 0;
-  animation: r-in 0.35s ease var(--d, 0s) forwards;
+  animation: r-in 0.35s var(--ease-out) var(--d, 0s) forwards;
 }
 .r-row span { color: var(--muted); }
 .r-row b { font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -240,9 +240,10 @@ a { color: var(--primary-ink); }
   background: linear-gradient(90deg, var(--primary), var(--marigold));
   animation: r-fill 1.6s cubic-bezier(0.22, 1, 0.36, 1) 2.5s forwards;
 }
+/* En fila propia bajo el código de barras, con el espacio reservado desde el
+   inicio: el sello anima en su sitio sin tapar el total ni la despedida. */
 .r-stamp {
-  position: absolute; right: 16px; bottom: 64px;
-  display: inline-flex; align-items: center; gap: 6px;
+  display: flex; width: fit-content; margin: 12px 2px 0 auto; align-items: center; gap: 6px;
   border: 3px solid var(--success); color: var(--success-ink);
   border-radius: 8px; padding: 5px 12px;
   font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: 0.04em;
@@ -280,7 +281,7 @@ a { color: var(--primary-ink); }
   background: var(--ink); color: var(--card); font-weight: 700; font-size: 14px; margin-bottom: 10px;
   font-variant-numeric: tabular-nums;
 }
-.step b { font-family: var(--font-display); font-size: 15.5px; display: block; margin-bottom: 5px; letter-spacing: -0.01em; }
+.step > b { font-family: var(--font-display); font-size: 15.5px; display: block; margin-bottom: 5px; letter-spacing: -0.01em; }
 .step span { font-size: 13px; color: var(--muted); line-height: 1.55; }
 .step code { font-size: 11px; }
 
@@ -686,6 +687,8 @@ code { background: var(--neutral-soft); color: var(--ink); padding: 1px 5px; bor
 .rcp-brand {
   text-align: center; font-family: var(--font-display);
   font-size: 21px; font-weight: 700; letter-spacing: 0.01em;
+  /* Fila reservada arriba a la derecha para el sello: ya no encime el nombre. */
+  margin-top: 28px;
 }
 .rcp-sub { text-align: center; color: #7d6a77; font-size: 12.5px; margin-top: 3px; }
 .rcp-dash { border: none; border-top: 2px dashed #d9c6b4; margin: 14px 0; }
@@ -731,6 +734,9 @@ code { background: var(--neutral-soft); color: var(--ink); padding: 1px 5px; bor
   display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr);
   margin-bottom: 18px;
 }
+/* El margin-top de .card+.card (tarjetas apiladas) bajaba a la 2ª tarjeta en
+   adelante dentro de la rejilla y las desalineaba; aquí van pegadas. */
+.hist-stats > .card + .card { margin-top: 0; }
 @media (min-width: 720px) { .hist-stats { grid-template-columns: repeat(4, 1fr); } }
 .hist-stat { padding: 14px 16px; margin: 0; }
 .hist-stat span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }

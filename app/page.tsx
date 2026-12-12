@@ -37,9 +37,9 @@ function LiveReceipt() {
         <div className="r-progress">
           <div className="r-fill" />
         </div>
-        <div className="r-stamp">SALDADA <CheckIcon size={15} /></div>
         <div className="r-foot">¡Gracias por su visita, Vuelva pronto!</div>
         <div className="r-barcode" />
+        <div className="r-stamp">SALDADA <CheckIcon size={15} /></div>
       </div>
     </div>
   );
@@ -93,24 +93,24 @@ export default function Home() {
             <div className="num">1</div>
             <b>El mesero abre la mesa</b>
             <span>
-              Anota quién consumió cuánto y la mesa tiene un <code>QR CoDi abierto</code> (sin monto
-              fijo) vía <code>POST /codi/qr</code>.
+              Anota quién consumió cuánto y genera el <b>QR CoDi abierto</b> de la mesa, sin monto
+              fijo: cada quien escribe lo que paga al escanear.
             </span>
           </div>
           <div className="step">
             <div className="num">2</div>
             <b>Cada quien aporta lo suyo</b>
             <span>
-              Escanean el mismo QR desde su app bancaria. Cada pago llega por webhook{" "}
-              <code>codi.qr.payment_received</code> y suma en vivo.
+              Escanean el mismo QR desde su app bancaria. Cada pago se registra al instante y suma
+              en vivo a la cuenta.
             </span>
           </div>
           <div className="step">
             <div className="num">3</div>
             <b>La cuenta se cierra sola</b>
             <span>
-              ¿Quién no tiene banco? <code>payment link</code> con tarjeta. Cuando la suma llega al
-              total, estado <b>Saldada</b> — idempotente, sin doble cobro.
+              ¿Quién no tiene app bancaria? Paga con tarjeta desde un link por su saldo. Al llegar
+              al total, la cuenta queda saldada — sin cobros duplicados.
             </span>
           </div>
         </div>
