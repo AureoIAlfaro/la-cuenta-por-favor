@@ -170,7 +170,7 @@ export default function MesaPage() {
           <div className="det">
             {money(rRaised)} de {money(bill.total)} · {bill.contributions.length} aportaciones
             <br />
-            Gracias por su visita — que la lleven buena.
+            ¡Gracias por su visita, Vuelva pronto!
           </div>
         </div>
       )}

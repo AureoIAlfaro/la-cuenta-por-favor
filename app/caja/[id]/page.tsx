@@ -308,7 +308,7 @@ export default function MesaDetallePage() {
     }
   }
 
-  /** Reinicia la mesa saldada/cerrada: archiva la anterior y abre una nueva con el mismo nombre. */
+  /** Reinicia la mesa saldada: archiva la anterior y abre una nueva con el mismo nombre. */
   async function resetMesa() {
     if (!server) return;
     if (!confirm(`¿Reiniciar la Mesa ${server.bill.table} para nuevos clientes?\n\nSe archivará la cuenta actual y se abrirá una mesa limpia con QR nuevo.`)) return;

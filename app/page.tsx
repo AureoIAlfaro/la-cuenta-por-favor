@@ -38,7 +38,7 @@ function LiveReceipt() {
           <div className="r-fill" />
         </div>
         <div className="r-stamp">SALDADA <CheckIcon size={15} /></div>
-        <div className="r-foot">Gracias — que la lleven buena</div>
+        <div className="r-foot">¡Gracias por su visita, Vuelva pronto!</div>
         <div className="r-barcode" />
       </div>
     </div>
@@ -109,7 +109,7 @@ export default function Home() {
             <div className="num">3</div>
             <b>La cuenta se cierra sola</b>
             <span>
-              ¿Quien no tiene banco? <code>payment link</code> con tarjeta. Cuando la suma llega al
+              ¿Quién no tiene banco? <code>payment link</code> con tarjeta. Cuando la suma llega al
               total, estado <b>Saldada</b> — idempotente, sin doble cobro.
             </span>
           </div>
